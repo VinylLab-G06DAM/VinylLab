@@ -1,11 +1,22 @@
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
+import models.reservation as reservation_model
 import models.user as user_model
 from desktop.client_desktop_api import app as desktop_app
 from movil.user_movil_api import app as movil_app
 
 PASSWORD = "secret123"
+FROZEN_NOW = datetime(2026, 12, 1, 12, 0)  # Tuesday
+
+
+@pytest.fixture(autouse=True)
+def frozen_now(monkeypatch):
+    """Deterministic 'now' for RN-7 (no bookings in the past)."""
+    monkeypatch.setattr(reservation_model, "now", lambda: FROZEN_NOW)
+    return FROZEN_NOW
 
 
 @pytest.fixture(autouse=True)

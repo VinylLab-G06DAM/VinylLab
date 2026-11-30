@@ -35,7 +35,7 @@ npx newman run docs/postman/002_vinyl_catalog.postman_collection.json
 
 > Las colecciones **escriben** en `ddbb/` (la de usuarios crea un usuario de prueba; las de vinilos y servicios crean y borran sus propios registros, pero reescriben el JSON). Restaura los datos con `git checkout -- ddbb/`.
 
-Usuarios de ejemplo: `ana@vinyllab.com` y `carlos@vinyllab.com`, contraseña `password123`.
+Usuarios de ejemplo: `ana@vinyllab.com`, `carlos@vinyllab.com` y `lucia@vinyllab.com`, contraseña `password123`.
 
 ## SQL (`../sql/`)
 Scripts PostgreSQL numerados por entidad, para ejecutarlos en orden (las FK dependen del orden):
