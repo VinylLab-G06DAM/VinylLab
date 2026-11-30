@@ -17,6 +17,10 @@ from models.user import (
 
 app = FastAPI(title="VinylLab Mobile - Users API")
 
+NOT_FOUND = {404: {"description": "User not found"}}
+EMAIL_TAKEN = {409: {"description": "Email already registered"}}
+UNAUTHORIZED = {401: {"description": "Invalid credentials or inactive user"}}
+
 
 @app.get("/")
 def introduction() -> dict[str, str]:
@@ -24,7 +28,7 @@ def introduction() -> dict[str, str]:
     return {"message": "VinylLab Mobile Users API"}
 
 
-@app.post("/users/register", status_code=201, response_model=UserPublic)
+@app.post("/users/register", status_code=201, response_model=UserPublic, responses=EMAIL_TAKEN)
 def register_user(payload: UserRegister) -> UserPublic:
     """Register a new mobile user account."""
     record = create_user_record(
@@ -37,7 +41,7 @@ def register_user(payload: UserRegister) -> UserPublic:
     return to_public(record)
 
 
-@app.post("/users/login")
+@app.post("/users/login", responses=UNAUTHORIZED)
 def login_user(payload: UserLogin) -> dict[str, object]:
     """Authenticate a mobile user with email and password."""
     user = find_user_by_email(payload.email)
@@ -48,20 +52,31 @@ def login_user(payload: UserLogin) -> dict[str, object]:
     return {"message": "Login successful", "user": to_public(user)}
 
 
-@app.get("/users/{user_id}", response_model=UserPublic)
+@app.get("/users/{user_id}", response_model=UserPublic, responses=NOT_FOUND)
 def get_user(user_id: int) -> UserPublic:
     """Get a mobile user's profile by ID."""
     return to_public(get_user_or_404(user_id))
 
 
-@app.put("/users/{user_id}", response_model=UserPublic)
+@app.put(
+    "/users/{user_id}",
+    response_model=UserPublic,
+    responses={**NOT_FOUND, **EMAIL_TAKEN, 400: {"description": "Field cannot be null"}},
+)
 def update_user_profile(user_id: int, payload: UserProfileUpdate) -> UserPublic:
     """Update a mobile user's basic profile data and avatar."""
     updated = update_user_record(user_id, payload.model_dump(exclude_unset=True))
     return to_public(updated)
 
 
-@app.put("/users/{user_id}/password")
+@app.put(
+    "/users/{user_id}/password",
+    responses={
+        **NOT_FOUND,
+        401: {"description": "Current password is incorrect"},
+        400: {"description": "New password must be different from the current password"},
+    },
+)
 def change_password(user_id: int, payload: PasswordChange) -> dict[str, str]:
     """Change a mobile user's password after verifying the current password."""
     user = get_user_or_404(user_id)

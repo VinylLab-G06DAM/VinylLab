@@ -33,7 +33,7 @@
 - [ ] T035 `DELETE /clients/{client_id}` cancela las reservas activas del cliente (CA-11)
 
 ## Fase 5 — Validación y documentación
-- [ ] T040 Ejecutar `pytest` y marcar los CA cumplidos en la spec
-- [ ] T041 Revisar `/docs` y añadir peticiones a la colección de Postman
-- [ ] T042 Script DDL/DML de `users` en `sql/`
-- [ ] T043 Estado de la spec → `Done`
+- [x] T040 Ejecutar `pytest` y marcar los CA cumplidos en la spec (CA-1, CA-2, CA-4..CA-8)
+- [x] T041 Revisar `/docs` y añadir peticiones a la colección de Postman → `docs/postman/001_users_clients.postman_collection.json`, `docs/openapi/`
+- [x] T042 Script DDL/DML de `users` en `sql/` → `sql/ddl/01_users.sql`, `sql/dml/01_users.sql`
+- [ ] T043 Estado de la spec → `Done` _(bloqueada: faltan T017–T019, T023–T024 y T033–T035 para CA-3, CA-9..CA-11)_

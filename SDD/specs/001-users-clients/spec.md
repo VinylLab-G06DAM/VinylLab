@@ -37,14 +37,14 @@ Los clientes de VinylLab necesitan una cuenta para reservar servicios desde la a
 | User/Client | id, name, email, phone, avatar, is_active, password_hash | Misma entidad para móvil y desktop |
 
 ## 6. Criterios de aceptación
-- [ ] **CA-1:** Registro válido → `201` con el usuario público (sin contraseña).
-- [ ] **CA-2:** Registro con email existente → `409`.
-- [ ] **CA-3:** Login correcto → `200` con `access_token`, `token_type = "bearer"` y el usuario público; credenciales incorrectas → `401`.
-- [ ] **CA-4:** Consultar usuario inexistente → `404`.
-- [ ] **CA-5:** Editar perfil con email de otro usuario → `409`.
-- [ ] **CA-6:** Cambio de contraseña con contraseña actual incorrecta → `401`.
-- [ ] **CA-7:** Desktop: CRUD de clientes devuelve `200/201` y `404` para IDs inexistentes.
-- [ ] **CA-8:** Ninguna respuesta contiene `password` ni `password_hash`.
+- [x] **CA-1:** Registro válido → `201` con el usuario público (sin contraseña).
+- [x] **CA-2:** Registro con email existente → `409`.
+- [ ] **CA-3:** Login correcto → `200` con `access_token`, `token_type = "bearer"` y el usuario público; credenciales incorrectas → `401`. _(200/401 verificado; falta el token — T033)_
+- [x] **CA-4:** Consultar usuario inexistente → `404`.
+- [x] **CA-5:** Editar perfil con email de otro usuario → `409`.
+- [x] **CA-6:** Cambio de contraseña con contraseña actual incorrecta → `401`.
+- [x] **CA-7:** Desktop: CRUD de clientes devuelve `200/201` y `404` para IDs inexistentes.
+- [x] **CA-8:** Ninguna respuesta contiene `password` ni `password_hash`.
 - [ ] **CA-9:** Endpoints móviles `/users/{user_id}` sin token, con token inválido o caducado → `401`.
 - [ ] **CA-10:** Endpoints móviles `/users/{user_id}` con token de otro usuario → `403`.
 - [ ] **CA-11:** Borrar un cliente con reservas `PENDING`/`CONFIRMED` → `200`; esas reservas quedan `CANCELLED` y las `CANCELLED`/`COMPLETED` no cambian.
