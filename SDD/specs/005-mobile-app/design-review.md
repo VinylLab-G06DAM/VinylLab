@@ -25,8 +25,13 @@ catálogos y sus fichas. Se inició sesión desde la ficha de un servicio y
 se creó y canceló una reserva con las APIs locales y datos de prueba.
 
 Con TalkBack activo se verificaron el movimiento del foco desde Inicio y
-la apertura del catálogo y de una ficha con doble toque. Las tarjetas
-exponen el artista o la duración, el precio y el estado de disponibilidad
-en su etiqueta accesible. Las fechas de reserva se exponen en español con
-mes y año. La prueba del emulador comprueba foco y activación; queda por
-probar el audio y el recorrido completo en un dispositivo real.
+la apertura del catálogo y de una ficha con doble toque. También se inició
+sesión con una cuenta ficticia y se abrió el perfil. Se creó una reserva,
+se comprobó que seguía visible al reabrir Expo Go y se confirmó su
+cancelación con TalkBack. El historial mostró el estado «Cancelada».
+
+Las tarjetas exponen el artista o la duración, el precio y el estado de
+disponibilidad en su etiqueta accesible. Las fechas de reserva se exponen
+en español con mes y año. La prueba del emulador comprueba foco y
+activación. Queda por probar el audio y repetir el recorrido sin
+interrupciones en un dispositivo real.

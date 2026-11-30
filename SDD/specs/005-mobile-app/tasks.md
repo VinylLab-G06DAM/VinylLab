@@ -53,5 +53,6 @@ las cuatro APIs locales con datos ficticios. El resultado visual está en
 - [x] Verificar los flujos principales de la app y su integración con las cuatro APIs locales.
 - [x] Comprobar el foco y la apertura del catálogo y una ficha con TalkBack en el emulador.
 - [x] Verificar el paquete JavaScript Android en modo de producción y el rechazo de HTTP en ese modo.
+- [x] Probar los cuatro prefijos detrás de un proxy HTTPS local con certificado temporal. Se verificaron catálogos, registro, sesión, perfil y creación, consulta y cancelación de reservas con datos ficticios.
 - [ ] Completar el cotejo de las pantallas pendientes de la página 2 y revisar las diferencias con el equipo.
 - [ ] Confirmar plataforma, distribución y entorno de pruebas con el equipo según el [plan](./plan.md). Ejecutar allí la app con las URL HTTPS asignadas.
