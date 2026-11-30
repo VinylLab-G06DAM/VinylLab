@@ -1,0 +1,33 @@
+# Tareas: Reservas y Agenda
+
+- **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
+
+## Fase 1 — Clarificación
+- [ ] T001 Resolver RN-6 (solape global o por servicio) y RN-7 (horario, fechas pasadas).
+
+## Fase 2 — Tests primero
+- [ ] T010 [P] Test crear reserva válida → 201 PENDING (CA-1)
+- [ ] T011 [P] Test rango horario inválido → 400 (CA-2)
+- [ ] T012 [P] Test solape con reserva activa → 409 (CA-3)
+- [ ] T013 [P] Test franja de reserva cancelada disponible → 201 (CA-4)
+- [ ] T014 [P] Test filtros `date` y `client_id` (CA-5)
+- [ ] T015 [P] Test actualizar sin conflicto consigo misma → 200 (CA-6)
+- [ ] T016 [P] Test ID inexistente → 404 (CA-7)
+- [ ] T017 [P] Test cliente/servicio inexistente o servicio inactivo (CA-8)
+
+## Fase 3 — Modelo y datos
+- [x] T020 Modelo `Reservation` y persistencia JSON
+- [x] T021 `checkSlot` con RN-1, RN-2, RN-3
+- [ ] T022 Tipar `status` con `Literal` (RN-5)
+- [ ] T023 Validar existencia de cliente y servicio activo (RN-4) — depende de specs 001 y 003
+
+## Fase 4 — Endpoints
+- [x] T030 Endpoints móviles (listar, crear, actualizar)
+- [x] T031 Endpoints desktop (CRUD)
+- [ ] T032 Añadir filtros `date` y `client_id` en desktop `GET /getreservations`
+
+## Fase 5 — Validación y documentación
+- [ ] T040 Ejecutar `pytest` y marcar CA cumplidos
+- [ ] T041 Actualizar `/docs` y colección Postman
+- [ ] T042 Script DDL/DML de `reservations` (con `EXCLUDE`) en `sql/`
+- [ ] T043 Estado de la spec → `Done`

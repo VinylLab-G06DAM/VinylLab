@@ -1,0 +1,31 @@
+# Tareas: Usuarios y Clientes
+
+- **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
+
+## Fase 1 — Clarificación
+- [ ] T001 Resolver RF-7 (token de login) y RN-4 (borrado vs. desactivación) con el equipo.
+
+## Fase 2 — Tests primero
+- [ ] T010 [P] Test registro válido → 201 sin contraseña (CA-1, CA-8)
+- [ ] T011 [P] Test email duplicado → 409 (CA-2)
+- [ ] T012 [P] Test login correcto/incorrecto → 200/401 (CA-3)
+- [ ] T013 [P] Test usuario inexistente → 404 (CA-4)
+- [ ] T014 [P] Test editar perfil con email ajeno → 409 (CA-5)
+- [ ] T015 [P] Test cambio de contraseña con actual incorrecta → 401 (CA-6)
+- [ ] T016 [P] Test CRUD de clientes en desktop (CA-7)
+
+## Fase 3 — Modelo y datos
+- [x] T020 Modelos `UserPublic`, `UserRecord`, `UserRegister`, `UserLogin`, `UserProfileUpdate`
+- [x] T021 Hash y verificación de contraseñas (PBKDF2)
+- [ ] T022 Usar un fichero JSON temporal en los tests (no tocar `ddbb/` real)
+
+## Fase 4 — Endpoints
+- [x] T030 Endpoints móviles de registro, login, perfil y contraseña
+- [x] T031 CRUD de clientes en desktop
+- [x] T032 Aplicar RN-3 (inactivo no puede iniciar sesión → 401)
+
+## Fase 5 — Validación y documentación
+- [ ] T040 Ejecutar `pytest` y marcar los CA cumplidos en la spec
+- [ ] T041 Revisar `/docs` y añadir peticiones a la colección de Postman
+- [ ] T042 Script DDL/DML de `users` en `sql/`
+- [ ] T043 Estado de la spec → `Done`
