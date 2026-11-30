@@ -2,23 +2,24 @@
 
 - **Spec:** [spec.md](./spec.md)
 - **Responsable:** Victor
-- **Estado:** Draft
+- **Estado:** In Progress
 
 ## 1. Resumen
 Lógica en `models/service.py` sobre `ddbb/services_ddbb.json`. Routers en `movil/service_movil_api.py` y `desktop/service_desktop_api.py`.
 
-## 2. Estado actual detectado
-- El modelo ya incluye `is_active` (RF-3 parcialmente cubierto).
-- `POST /postservice/{service}` recibe el servicio por path → mover al body (principio V).
-- Falta `GET` por ID en móvil y desktop (RF-2).
-- El listado móvil debe filtrar inactivos (CA-1).
-- `ValueError` en update/delete → traducir a `404`.
-- Falta `duration_minutes` (RF-4) y la comprobación de reservas antes de borrar (RN-4).
+## 2. Estado actual
+Implementado (issues #11 y #12):
+- Rutas REST `/services` con body JSON; el ID lo asigna el sistema (máx + 1) e ignora el `id` enviado.
+- `GET /services/{id}` en móvil (`404` si está inactivo) y desktop; listado móvil solo con activos.
+- `duration_minutes` (RF-4) y `PATCH /services/{id}/deactivate`.
+- `HTTPException(404)` desde el modelo; `DELETE` → `409` si el servicio tiene reservas (RN-4).
+- `ddbb/services_ddbb.json` con 6 servicios de ejemplo cuyas duraciones coinciden con las reservas existentes (el 3 está inactivo y sin reservas).
+- Rutas antiguas (`/getallservices`, `/postservice/{service}`, ...) eliminadas sin alias, igual que en vinilos.
 
 ## 3. Constitution Check
 - [x] III / IV
-- [ ] V. Body JSON y códigos 201/404/409
-- [ ] VIII. Tests pendientes
+- [x] V. Body JSON y códigos 201/404/409
+- [x] VIII. Tests en `tests/test_services.py` (CA-1..CA-5, CA-7..CA-9; CA-6 se prueba en la spec 004)
 - [x] II. La comprobación de reservas (RN-4) usa una función de `models/reservation.py`, sin duplicar lógica
 
 ## 4. Modelo de datos
