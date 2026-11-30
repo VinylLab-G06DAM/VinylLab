@@ -5,6 +5,8 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import BaseModel
 
+from models.service import getService
+
 RESERVATIONS_PATH = Path(__file__).resolve().parents[1] / "ddbb" / "reservations_ddbb.json"
 RESERVATIONS_KEY = "reservations"
 
@@ -51,6 +53,17 @@ def findIndex(reservations: list[Reservation], id: int) -> int:
     raise HTTPException(status_code=404, detail="Reservation not found")
 
 
+def checkService(r: Reservation, previous: Reservation | None = None) -> None:
+    """The service must exist (404) and be active for new bookings (400, CA-6 of spec 003).
+
+    Existing reservations of a service deactivated later can still be edited or cancelled.
+    """
+    service = getService(r.service_id)
+
+    if not service.is_active and (previous is None or previous.service_id != r.service_id):
+        raise HTTPException(status_code=400, detail="Service is not active")
+
+
 def checkSlot(reservations: list[Reservation], r: Reservation) -> None:
     if r.starts_at >= r.ends_at:
         raise HTTPException(status_code=400, detail="Invalid time range")
@@ -72,6 +85,7 @@ def insertReservation(r: Reservation) -> Reservation:
     reservations = readReservations()
 
     r.id = max((other.id for other in reservations), default=0) + 1
+    checkService(r)
     checkSlot(reservations, r)
 
     reservations.append(r)
@@ -84,6 +98,7 @@ def updateReservation(id: int, r: Reservation) -> Reservation:
     index = findIndex(reservations, id)
 
     r.id = id
+    checkService(r, previous=reservations[index])
     checkSlot(reservations, r)
 
     reservations[index] = r

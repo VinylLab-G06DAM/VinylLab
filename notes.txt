@@ -11,8 +11,9 @@ API: FastAPI (https://www.geeksforgeeks.org/python/fastapi-tutorial/)
 1.  GET     /vinyls          (solo activos / active only)
 2.  GET     /vinyls/{id}
 
-# SERVICES
-1.  getallservices
+# SERVICES  (uvicorn movil.service_movil_api:app)
+1.  GET     /services          (solo activos / active only)
+2.  GET     /services/{id}
 
 # RESERVATIONS
 1.  getreservations
@@ -27,11 +28,13 @@ API: FastAPI (https://www.geeksforgeeks.org/python/fastapi-tutorial/)
 4.  putclient
 5.  deleteclient      (ID)
 
-# SERVICES
-1.  getallservices  (ID)
-2.  putservice
-3.  postservice     (ID)
-4.  deleteservice   (ID)
+# SERVICES  (uvicorn desktop.service_desktop_api:app)
+1.  GET     /services
+2.  GET     /services/{id}
+3.  POST    /services                    (body JSON, duration_minutes obligatorio / required)
+4.  PUT     /services/{id}               (body JSON)
+5.  PATCH   /services/{id}/deactivate
+6.  DELETE  /services/{id}               (409 si tiene reservas / if it has reservations)
 
 # VINYLS  (uvicorn desktop.vinyl_desktop_api:app)
 1.  GET     /vinyls
@@ -62,8 +65,9 @@ Para modificar la api escribe 'http://127.0.0.1:8000/docs' en tu nabegador.
 1.  GET     /vinyls          (solo activos / active only)
 2.  GET     /vinyls/{id}
 
-# SERVICES
-1.  getallservices
+# SERVICES  (uvicorn movil.service_movil_api:app)
+1.  GET     /services          (solo activos / active only)
+2.  GET     /services/{id}
 
 # RESERVATIONS
 1.  getreservations
@@ -79,11 +83,13 @@ Para modificar la api escribe 'http://127.0.0.1:8000/docs' en tu nabegador.
 4.  putclient
 5.  deleteclient      (ID)
 
-# SERVICES
-1.  getallservices  (ID)
-2.  putservice
-3.  postservice     (ID)
-4.  deleteservice   (ID)
+# SERVICES  (uvicorn desktop.service_desktop_api:app)
+1.  GET     /services
+2.  GET     /services/{id}
+3.  POST    /services                    (body JSON, duration_minutes obligatorio / required)
+4.  PUT     /services/{id}               (body JSON)
+5.  PATCH   /services/{id}/deactivate
+6.  DELETE  /services/{id}               (409 si tiene reservas / if it has reservations)
 
 # VINYLS  (uvicorn desktop.vinyl_desktop_api:app)
 1.  GET     /vinyls

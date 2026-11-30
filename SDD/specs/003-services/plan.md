@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](./spec.md)
 - **Responsable:** Victor
-- **Estado:** In Progress
+- **Estado:** Done
 
 ## 1. Resumen
 Lógica en `models/service.py` sobre `ddbb/services_ddbb.json`. Routers en `movil/service_movil_api.py` y `desktop/service_desktop_api.py`.
@@ -15,11 +15,12 @@ Implementado (issues #11 y #12):
 - `HTTPException(404)` desde el modelo; `DELETE` → `409` si el servicio tiene reservas (RN-4).
 - `ddbb/services_ddbb.json` con 6 servicios de ejemplo cuyas duraciones coinciden con las reservas existentes (el 3 está inactivo y sin reservas).
 - Rutas antiguas (`/getallservices`, `/postservice/{service}`, ...) eliminadas sin alias, igual que en vinilos.
+- CA-6 (issue #13): `checkService` en `models/reservation.py` se ejecuta al crear y editar reservas. Servicio inexistente → `404`; servicio inactivo → `400` en reservas nuevas o al cambiar a ese servicio. Las reservas existentes de un servicio desactivado después se pueden seguir editando o cancelando.
 
 ## 3. Constitution Check
 - [x] III / IV
 - [x] V. Body JSON y códigos 201/404/409
-- [x] VIII. Tests en `tests/test_services.py` (CA-1..CA-5, CA-7..CA-9; CA-6 se prueba en la spec 004)
+- [x] VIII. Tests en `tests/test_services.py` (CA-1..CA-9)
 - [x] II. La comprobación de reservas (RN-4) usa una función de `models/reservation.py`, sin duplicar lógica
 
 ## 4. Modelo de datos

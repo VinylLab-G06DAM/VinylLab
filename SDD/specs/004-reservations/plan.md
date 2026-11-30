@@ -10,7 +10,7 @@ Lógica centralizada en `models/reservation.py` (`checkSlot`, `insertReservation
 ## 2. Estado actual detectado
 - `checkSlot` ya implementa RN-1, RN-2, RN-3 y CA-6 (excluye su propio ID); adyacencia permitida.
 - Móvil ya valida que el cliente existe y devuelve `403` si se modifica una reserva de otro cliente; solo permite pasar a `CANCELLED`.
-- Falta validar existencia del servicio y que esté activo (RN-4), y la existencia del cliente en desktop.
+- Validación del servicio hecha (`checkService`: inexistente → `404`, inactivo → `400`, ver 003). Falta validar la existencia del cliente en desktop (RN-4).
 - Falta validar que la duración coincida con `duration_minutes` del servicio (RN-8, depende de 003).
 - Falta validar `status` contra la lista de RN-5 (usar `Literal`/`Enum`).
 - Desktop `GET /getreservations` aún no tiene filtros `date`/`client_id` (RF-3).
