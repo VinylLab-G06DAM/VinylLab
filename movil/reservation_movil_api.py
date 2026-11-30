@@ -3,7 +3,14 @@ from fastapi import FastAPI, HTTPException
 from models.reservation import Reservation, insertReservation, readReservations, updateReservation
 from models.user import get_user_or_404
 
-app = FastAPI()
+app = FastAPI(title="VinylLab Mobile - Reservations API")
+
+NOT_FOUND = {404: {"description": "Client, reservation or service not found"}}
+WRITE_ERRORS = {
+    **NOT_FOUND,
+    400: {"description": "Invalid time range, closed day/hours, past date, wrong duration or inactive service"},
+    409: {"description": "Slot not available"},
+}
 
 
 #TEST
@@ -13,14 +20,14 @@ def introduction() -> dict:
 
 
 #GET
-@app.get("/getreservations")
+@app.get("/getreservations", responses=NOT_FOUND)
 def getMine(client_id: int) -> list[Reservation]:
     get_user_or_404(client_id)
     return [r for r in readReservations() if r.client_id == client_id]
 
 
 #POST
-@app.post("/postreservation", status_code=201)
+@app.post("/postreservation", status_code=201, responses=WRITE_ERRORS)
 def postReservation(r: Reservation) -> Reservation:
     get_user_or_404(r.client_id)
 
@@ -30,7 +37,10 @@ def postReservation(r: Reservation) -> Reservation:
 
 
 #PUT
-@app.put("/putreservation/{id}")
+@app.put(
+    "/putreservation/{id}",
+    responses={**WRITE_ERRORS, 403: {"description": "Reservation belongs to another client"}},
+)
 def putReservation(id: int, r: Reservation) -> Reservation:
     for current in readReservations():
         if current.id == id:

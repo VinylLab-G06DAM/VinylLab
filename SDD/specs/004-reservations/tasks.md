@@ -31,7 +31,7 @@
 - [x] T032 Añadir filtros `date` y `client_id` en desktop `GET /getreservations`
 
 ## Fase 5 — Validación y documentación
-- [ ] T040 Ejecutar `pytest` y marcar CA cumplidos
-- [ ] T041 Actualizar `/docs` y colección Postman
-- [ ] T042 Script DDL/DML de `reservations` (con `EXCLUDE` y `CHECK` de horario) en `sql/`
-- [ ] T043 Estado de la spec → `Done`
+- [x] T040 Ejecutar `pytest` y marcar CA cumplidos (CA-1..CA-12)
+- [x] T041 Actualizar `/docs` y colección Postman → `docs/openapi/*_reservations.openapi.json`, `docs/postman/004_reservations.postman_collection.json`, `notes.txt`
+- [x] T042 Script DDL/DML de `reservations` (con `EXCLUDE` y `CHECK` de horario) en `sql/` → `sql/ddl/04_reservations.sql`, `sql/dml/04_reservations.sql`
+- [x] T043 Estado de la spec → `Done`

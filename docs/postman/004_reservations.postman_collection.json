@@ -1,0 +1,1084 @@
+{
+  "info": {
+    "name": "VinylLab · 004 Reservations",
+    "description": "SDD spec 004-reservations. Start the APIs first:\n- Mobile: uvicorn movil.reservation_movil_api:app --port 8000\n- Desktop: uvicorn desktop.reservation_desktop_api:app --port 8001\nRun the Mobile folder before the Desktop folder: Desktop deletes the reservations created by Mobile.\nBooking dates are computed at run time (a Monday at least two weeks ahead).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Mobile · Reservations",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{movil_url}}/",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setDate(d.getDate() + 14);",
+                  "while (d.getDay() !== 1) d.setDate(d.getDate() + 1);",
+                  "const iso = x => x.toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('res_date', iso(d));",
+                  "const s = new Date(d); s.setDate(s.getDate() + 6);",
+                  "pm.collectionVariables.set('sunday', iso(s));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My reservations (client 1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{movil_url}}/getreservations?client_id=1",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "getreservations"
+              ],
+              "query": [
+                {
+                  "key": "client_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only client 1\", () => { pm.response.json().forEach(r => pm.expect(r.client_id).to.eql(1)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reservations of unknown client → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{movil_url}}/getreservations?client_id=999999",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "getreservations"
+              ],
+              "query": [
+                {
+                  "key": "client_id",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book (CA-1, always PENDING)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{movil_url}}/postreservation",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 1,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"18:00:00\",\n  \"ends_at\": \"19:00:00\",\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Status PENDING (CA-1)\", () => { pm.expect(pm.response.json().status).to.eql('PENDING'); });",
+                  "pm.collectionVariables.set(\"mobile_res_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book overlapping slot → 409 (CA-3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{movil_url}}/postreservation",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 1,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"18:30:00\",\n  \"ends_at\": \"19:30:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit someone else's reservation → 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{movil_url}}/putreservation/{{mobile_res_id}}",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "putreservation",
+                "{{mobile_res_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"18:00:00\",\n  \"ends_at\": \"19:00:00\",\n  \"status\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel own reservation",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{movil_url}}/putreservation/{{mobile_res_id}}",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "putreservation",
+                "{{mobile_res_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 1,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"18:00:00\",\n  \"ends_at\": \"19:00:00\",\n  \"status\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cancelled\", () => { pm.expect(pm.response.json().status).to.eql('CANCELLED'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book cancelled slot again (CA-4)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{movil_url}}/postreservation",
+              "host": [
+                "{{movil_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 1,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"18:00:00\",\n  \"ends_at\": \"19:00:00\",\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"mobile_res_id_2\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Desktop · Reservations",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setDate(d.getDate() + 14);",
+                  "while (d.getDay() !== 1) d.setDate(d.getDate() + 1);",
+                  "const iso = x => x.toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('res_date', iso(d));",
+                  "const s = new Date(d); s.setDate(s.getDate() + 6);",
+                  "pm.collectionVariables.set('sunday', iso(s));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agenda (all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/getreservations",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "getreservations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agenda filtered by date (CA-5)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/getreservations?date=2026-12-04",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "getreservations"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-12-04"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only that date\", () => { pm.response.json().forEach(r => pm.expect(r.reservation_date).to.eql('2026-12-04')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agenda filtered by client (CA-5)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/getreservations?client_id=3",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "getreservations"
+              ],
+              "query": [
+                {
+                  "key": "client_id",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only client 3\", () => { pm.response.json().forEach(r => pm.expect(r.client_id).to.eql(3)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get reservation 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/getreservations/1",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "getreservations",
+                "1"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get unknown reservation → 404 (CA-7)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/getreservations/999999",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "getreservations",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create reservation (CA-1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 2,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"10:00:00\",\n  \"ends_at\": \"11:30:00\",\n  \"notes\": \"Reserva de Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"desktop_res_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End before start → 400 (CA-2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"15:00:00\",\n  \"ends_at\": \"14:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Overlap with other service → 409 (CA-12)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 1,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"11:00:00\",\n  \"ends_at\": \"12:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong duration → 400 (CA-9)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"14:00:00\",\n  \"ends_at\": \"14:30:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sunday → 400 (CA-10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{sunday}}\",\n  \"starts_at\": \"12:00:00\",\n  \"ends_at\": \"13:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Out of hours → 400 (CA-10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"09:00:00\",\n  \"ends_at\": \"10:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Past date → 400 (CA-11)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 1,\n  \"reservation_date\": \"2020-01-06\",\n  \"starts_at\": \"12:00:00\",\n  \"ends_at\": \"13:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive service → 400 (CA-8)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 3,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"15:00:00\",\n  \"ends_at\": \"15:30:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown client → 404 (CA-8)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/postreservation",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "postreservation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 999999,\n  \"service_id\": 1,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"15:00:00\",\n  \"ends_at\": \"16:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update notes, same slot (CA-6)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/putreservation/{{desktop_res_id}}",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "putreservation",
+                "{{desktop_res_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": 2,\n  \"service_id\": 2,\n  \"reservation_date\": \"{{res_date}}\",\n  \"starts_at\": \"10:00:00\",\n  \"ends_at\": \"11:30:00\",\n  \"notes\": \"Confirmada\",\n  \"status\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete desktop reservation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/deletereservation/{{desktop_res_id}}",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "deletereservation",
+                "{{desktop_res_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete mobile reservation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/deletereservation/{{mobile_res_id}}",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "deletereservation",
+                "{{mobile_res_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete mobile reservation 2",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/deletereservation/{{mobile_res_id_2}}",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "deletereservation",
+                "{{mobile_res_id_2}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get deleted reservation → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{desktop_url}}/getreservations/{{desktop_res_id}}",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "getreservations",
+                "{{desktop_res_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "movil_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "desktop_url",
+      "value": "http://127.0.0.1:8001"
+    },
+    {
+      "key": "res_date",
+      "value": ""
+    },
+    {
+      "key": "sunday",
+      "value": ""
+    },
+    {
+      "key": "mobile_res_id",
+      "value": ""
+    },
+    {
+      "key": "mobile_res_id_2",
+      "value": ""
+    },
+    {
+      "key": "desktop_res_id",
+      "value": ""
+    }
+  ]
+}

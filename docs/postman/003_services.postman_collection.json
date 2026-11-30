@@ -1,12 +1,12 @@
 {
   "info": {
-    "name": "VinylLab ? 003 Services",
+    "name": "VinylLab · 003 Services",
     "description": "SDD spec 003-services. Start the APIs first:\n- Mobile: uvicorn movil.service_movil_api:app --port 8000\n- Desktop: uvicorn desktop.service_desktop_api:app --port 8001\nThe desktop folder creates and then deletes its own service. CA-6 (booking an inactive service) is covered by pytest.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Mobile ? Services",
+      "name": "Mobile · Services",
       "item": [
         {
           "name": "Health",
@@ -93,7 +93,7 @@
           ]
         },
         {
-          "name": "Get inactive service 3 ? 404",
+          "name": "Get inactive service 3 → 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -121,7 +121,7 @@
           ]
         },
         {
-          "name": "Get unknown service ? 404 (CA-2)",
+          "name": "Get unknown service → 404 (CA-2)",
           "request": {
             "method": "GET",
             "header": [],
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "name": "Desktop ? Services",
+      "name": "Desktop · Services",
       "item": [
         {
           "name": "Health",
@@ -228,7 +228,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colecci?n\",\n  \"price\": 12.5,\n  \"duration_minutes\": 30,\n  \"id\": 999999\n}",
+              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colección\",\n  \"price\": 12.5,\n  \"duration_minutes\": 30,\n  \"id\": 999999\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -251,7 +251,7 @@
           ]
         },
         {
-          "name": "Create without duration ? 422 (CA-7)",
+          "name": "Create without duration → 422 (CA-7)",
           "request": {
             "method": "POST",
             "header": [
@@ -271,7 +271,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colecci?n\",\n  \"price\": 12.5\n}",
+              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colección\",\n  \"price\": 12.5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -292,7 +292,7 @@
           ]
         },
         {
-          "name": "Create with duration 0 ? 422 (CA-7)",
+          "name": "Create with duration 0 → 422 (CA-7)",
           "request": {
             "method": "POST",
             "header": [
@@ -312,7 +312,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colecci?n\",\n  \"price\": 12.5,\n  \"duration_minutes\": 0\n}",
+              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colección\",\n  \"price\": 12.5,\n  \"duration_minutes\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -333,7 +333,7 @@
           ]
         },
         {
-          "name": "Create with negative price ? 422 (CA-4)",
+          "name": "Create with negative price → 422 (CA-4)",
           "request": {
             "method": "POST",
             "header": [
@@ -353,7 +353,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colecci?n\",\n  \"price\": -1,\n  \"duration_minutes\": 30\n}",
+              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colección\",\n  \"price\": -1,\n  \"duration_minutes\": 30\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -423,7 +423,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colecci?n\",\n  \"price\": 12.5,\n  \"duration_minutes\": 45\n}",
+              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colección\",\n  \"price\": 12.5,\n  \"duration_minutes\": 45\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -475,7 +475,7 @@
           ]
         },
         {
-          "name": "Mobile: deactivated service ? 404",
+          "name": "Mobile: deactivated service → 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -503,7 +503,7 @@
           ]
         },
         {
-          "name": "Delete service with reservations ? 409 (CA-8)",
+          "name": "Delete service with reservations → 409 (CA-8)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -559,7 +559,7 @@
           ]
         },
         {
-          "name": "Get deleted service ? 404",
+          "name": "Get deleted service → 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -587,7 +587,7 @@
           ]
         },
         {
-          "name": "Update unknown service ? 404 (CA-5)",
+          "name": "Update unknown service → 404 (CA-5)",
           "request": {
             "method": "PUT",
             "header": [
@@ -608,7 +608,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colecci?n\",\n  \"price\": 12.5,\n  \"duration_minutes\": 30\n}",
+              "raw": "{\n  \"name\": \"Postman Service\",\n  \"description\": \"Creado por la colección\",\n  \"price\": 12.5,\n  \"duration_minutes\": 30\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -629,7 +629,7 @@
           ]
         },
         {
-          "name": "Delete unknown service ? 404 (CA-5)",
+          "name": "Delete unknown service → 404 (CA-5)",
           "request": {
             "method": "DELETE",
             "header": [],

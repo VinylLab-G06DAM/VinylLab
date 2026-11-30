@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](./spec.md)
 - **Responsable:** Eric
-- **Estado:** In Progress
+- **Estado:** Done
 
 ## 1. Resumen
 Lógica centralizada en `models/reservation.py` (`checkSlot`, `insertReservation`, `updateReservation`, `deleteReservation`) sobre `ddbb/reservations_ddbb.json`. Routers en `movil/reservation_movil_api.py` y `desktop/reservation_desktop_api.py`.

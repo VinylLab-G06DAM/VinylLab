@@ -2,7 +2,7 @@
 
 - **ID:** 004-reservations
 - **Responsable:** Eric
-- **Estado:** In Progress
+- **Estado:** Done
 - **Clientes afectados:** Móvil (reservas propias) / Desktop (agenda)
 
 ## 1. Contexto y objetivo
@@ -43,18 +43,18 @@ Los clientes reservan servicios en franjas horarias y el administrador gestiona 
 | Reservation | id, client_id, service_id, reservation_date, starts_at, ends_at, status, notes | FK a User y Service |
 
 ## 6. Criterios de aceptación
-- [ ] **CA-1:** Crear reserva válida → `201` con ID y estado `PENDING`.
-- [ ] **CA-2:** Hora fin ≤ hora inicio → `400`.
-- [ ] **CA-3:** Reserva que solapa con otra activa el mismo día → `409`.
-- [ ] **CA-4:** Reserva en franja de una reserva cancelada → `201`.
-- [ ] **CA-5:** Filtro `?date=AAAA-MM-DD&client_id=N` devuelve solo coincidencias.
-- [ ] **CA-6:** Modificar una reserva sin cambiar su franja no da conflicto consigo misma → `200`.
-- [ ] **CA-7:** Operar sobre ID inexistente → `404`.
-- [ ] **CA-8:** Cliente o servicio inexistente / servicio inactivo → error (RN-4).
-- [ ] **CA-9:** Reserva cuya duración no coincide con la `duration_minutes` del servicio → `400` (RN-8).
-- [ ] **CA-10:** Reserva en domingo, que empieza antes de las 10:00 o termina después de las 20:00 → `400` (RN-7).
-- [ ] **CA-11:** Crear una reserva en el pasado, o mover una existente al pasado → `400`; cambiar solo el estado de una reserva pasada → `200` (RN-7).
-- [ ] **CA-12:** Dos reservas activas de **servicios distintos** en franjas que se solapan → `409` (RN-6).
+- [x] **CA-1:** Crear reserva válida → `201` con ID y estado `PENDING`.
+- [x] **CA-2:** Hora fin ≤ hora inicio → `400`.
+- [x] **CA-3:** Reserva que solapa con otra activa el mismo día → `409`.
+- [x] **CA-4:** Reserva en franja de una reserva cancelada → `201`.
+- [x] **CA-5:** Filtro `?date=AAAA-MM-DD&client_id=N` devuelve solo coincidencias.
+- [x] **CA-6:** Modificar una reserva sin cambiar su franja no da conflicto consigo misma → `200`.
+- [x] **CA-7:** Operar sobre ID inexistente → `404`.
+- [x] **CA-8:** Cliente o servicio inexistente / servicio inactivo → error (RN-4).
+- [x] **CA-9:** Reserva cuya duración no coincide con la `duration_minutes` del servicio → `400` (RN-8).
+- [x] **CA-10:** Reserva en domingo, que empieza antes de las 10:00 o termina después de las 20:00 → `400` (RN-7).
+- [x] **CA-11:** Crear una reserva en el pasado, o mover una existente al pasado → `400`; cambiar solo el estado de una reserva pasada → `200` (RN-7).
+- [x] **CA-12:** Dos reservas activas de **servicios distintos** en franjas que se solapan → `409` (RN-6).
 
 ## 7. Casos límite y errores
 - Reservas adyacentes (fin de una = inicio de otra) NO se consideran solape.
