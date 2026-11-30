@@ -2,24 +2,24 @@
 
 - **Spec:** [spec.md](./spec.md)
 - **Responsable:** Victor
-- **Estado:** Draft
+- **Estado:** In Progress
 
 ## 1. Resumen
 Lógica y acceso a datos en `models/vinyl.py` sobre `ddbb/vinyls_ddbb.json`. Routers en `movil/vinyl_movil_api.py` (lectura) y `desktop/vinyl_desktop_api.py` (CRUD).
 
-## 2. Estado actual detectado
-- `ddbb/vinyls_ddbb.json` **no existe** todavía (lo referencia `VINYL_DDBB_PATH`).
-- `POST /postvinyl/{vinyl}` recibe el vinilo como parámetro de path → incumple el principio V (debe ir en el body).
-- El ID lo envía el cliente → incumple RN-1.
-- `update*/delete*` lanzan `ValueError`; deben traducirse a `404` en el router o lanzar `HTTPException`.
-- Falta `is_active` (RF-4).
-- Faltan los campos opcionales de RF-5.
+## 2. Estado actual
+Implementado (issues #7 y #8):
+- `ddbb/vinyls_ddbb.json` creado con datos de ejemplo (incluye un vinilo agotado y uno inactivo).
+- Rutas REST `/vinyls` con body JSON; el ID lo asigna el sistema (máx + 1) e ignora cualquier `id` enviado.
+- `HTTPException(404)` desde el modelo; antes el `404` del detalle se convertía en `500` al capturarse con `except Exception`.
+- `is_active` (RF-4) y campos de RF-5 con sus validaciones.
+- Fichero vacío o inexistente → lista vacía; IDs duplicados en el fichero → `500` con mensaje explícito.
 
 ## 3. Constitution Check
 - [x] III. Entidad en su propio archivo
 - [x] IV. Acceso a datos vía funciones del modelo
-- [ ] V. Body JSON en POST/PUT y códigos 201/404
-- [ ] VIII. Tests pendientes
+- [x] V. Body JSON en POST/PUT y códigos 201/404
+- [x] VIII. Tests en `tests/test_vinyls.py` (CA-1..CA-9)
 - [x] IX. Sin dependencias nuevas (validaciones con `Field` de Pydantic)
 
 ## 4. Modelo de datos
@@ -43,18 +43,20 @@ class Vinyl(VinylCreate):
 
 El límite superior de `release_year` depende del año en curso, por lo que se valida con un `field_validator` y no con una constante.
 
-## 5. Contrato de API (objetivo)
+## 5. Contrato de API
 | Cliente | Método | Ruta | Body | Respuesta | Errores |
 |---------|--------|------|------|-----------|---------|
 | Móvil | GET | `/vinyls` | — | 200 list[Vinyl] (activos, también con `stock = 0`) | — |
-| Móvil | GET | `/vinyls/{id}` | — | 200 Vinyl | 404 |
+| Móvil | GET | `/vinyls/{id}` | — | 200 Vinyl | 404 (inexistente o inactivo) |
 | Desktop | GET | `/vinyls` | — | 200 list[Vinyl] | — |
 | Desktop | GET | `/vinyls/{id}` | — | 200 Vinyl | 404 |
 | Desktop | POST | `/vinyls` | VinylCreate | 201 Vinyl | 422 |
 | Desktop | PUT | `/vinyls/{id}` | VinylCreate | 200 Vinyl | 404, 422 |
-| Desktop | DELETE | `/vinyls/{id}` | — | 200 | 404 |
+| Desktop | DELETE | `/vinyls/{id}` | — | 200 `{message, vinyl}` | 404 |
 
-> Las rutas actuales (`/getvinyls`, `/postvinyl`, ...) pueden mantenerse temporalmente como alias hasta que móvil/desktop migren.
+Desactivar un vinilo (RF-4) = `PUT` con `is_active: false`.
+
+> Las rutas antiguas (`/getvinyls`, `/postvinyl/{vinyl}`, ...) se eliminan sin alias: ningún cliente las consume todavía (las apps quedan fuera de alcance) y `POST /postvinyl/{vinyl}` no respetaba el principio V.
 
 ## 6. Archivos afectados
 - `models/vinyl.py` · `movil/vinyl_movil_api.py` · `desktop/vinyl_desktop_api.py` · `ddbb/vinyls_ddbb.json` · `tests/test_vinyls.py`
@@ -82,6 +84,9 @@ CREATE TABLE vinyls (
 | Campos de RF-5 opcionales con valores por defecto | Compatibilidad con datos existentes y con clientes que aún no los envían |
 | `stock = 0` no oculta el vinilo | El usuario ve que existe y que está agotado; la visibilidad depende solo de `is_active` |
 | Género y sello como texto libre | Evita tablas de catálogo hasta que se necesiten (principio IX) |
+| Detalle móvil de un vinilo inactivo → `404` | Coherente con RF-1: el móvil no ve vinilos inactivos |
+| Eliminar rutas antiguas sin alias | No hay clientes que las usen; simplifica la API (T032) |
 
 ## 9. Riesgos
-- Cambiar rutas rompe a quien ya consuma la API → mantener alias durante la transición.
+- Las rutas cambian (`/getvinyls` → `/vinyls`): actualizar `notes.txt` y la colección de Postman (T041).
+- Con JSON, dos escrituras simultáneas pueden pisarse (se resuelve al migrar a PostgreSQL).

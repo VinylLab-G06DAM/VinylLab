@@ -1,0 +1,56 @@
+{
+    "vinyls": [
+        {
+            "id": 1,
+            "name": "Kind of Blue",
+            "author": "Miles Davis",
+            "price": 29.99,
+            "is_active": true,
+            "genre": "Jazz",
+            "release_year": 1959,
+            "cover_url": "https://example.com/covers/kind-of-blue.jpg",
+            "stock": 5,
+            "description": "Modal jazz landmark, 180 g reissue.",
+            "label": "Columbia"
+        },
+        {
+            "id": 2,
+            "name": "Abbey Road",
+            "author": "The Beatles",
+            "price": 34.5,
+            "is_active": true,
+            "genre": "Rock",
+            "release_year": 1969,
+            "cover_url": "https://example.com/covers/abbey-road.jpg",
+            "stock": 0,
+            "description": "Sold out — still listed in the mobile catalog.",
+            "label": "Apple Records"
+        },
+        {
+            "id": 3,
+            "name": "Random Access Memories",
+            "author": "Daft Punk",
+            "price": 39.0,
+            "is_active": true,
+            "genre": "Electronic",
+            "release_year": 2013,
+            "cover_url": null,
+            "stock": 3,
+            "description": null,
+            "label": "Columbia"
+        },
+        {
+            "id": 4,
+            "name": "Thriller",
+            "author": "Michael Jackson",
+            "price": 27.0,
+            "is_active": false,
+            "genre": "Pop",
+            "release_year": 1982,
+            "cover_url": null,
+            "stock": 2,
+            "description": "Inactive: hidden from the mobile catalog.",
+            "label": "Epic"
+        }
+    ]
+}

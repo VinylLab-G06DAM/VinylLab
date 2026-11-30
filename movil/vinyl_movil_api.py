@@ -1,31 +1,27 @@
 from fastapi import FastAPI, HTTPException;
 
-from models.vinyl import *;
+from models.vinyl import Vinyl, getVinyl, readVinyls;
 
-app = FastAPI();
+app = FastAPI(title="VinylLab Mobile - Vinyls API");
+
+NOT_FOUND = {404: {"description": "Vinyl not found or inactive"}};
 
 #TEST
 @app.get("/")
-def introduction() -> None:
-    return {"message": "Hello World!"};
+def introduction() -> dict[str, str]:
+    return {"message": "VinylLab Mobile Vinyls API"};
 
 #GET
-@app.get("/getvinyls")
-def getAll() -> list:
-    try:
-        return readVinyls();
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+@app.get("/vinyls", response_model=list[Vinyl])
+def getAll() -> list[Vinyl]:
+    """List active vinyls (also those with stock 0, shown as sold out)."""
+    return [v for v in readVinyls() if v.is_active];
 
-@app.get("/getvinyls/{id}")
-def getAll(id: int) -> Vinyl:
-    try:
-        items = readVinyls();
-        
-        for vinyl in items:
-            if vinyl.id == id:
-                return vinyl;
+@app.get("/vinyls/{id}", response_model=Vinyl, responses=NOT_FOUND)
+def getOne(id: int) -> Vinyl:
+    vinyl = getVinyl(id);
 
+    if not vinyl.is_active:
         raise HTTPException(status_code=404, detail="Vinyl not found");
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+
+    return vinyl;
