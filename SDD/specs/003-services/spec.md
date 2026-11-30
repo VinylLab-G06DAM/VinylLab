@@ -2,7 +2,7 @@
 
 - **ID:** 003-services
 - **Responsable:** Victor
-- **Estado:** In Progress
+- **Estado:** Done
 - **Clientes afectados:** Móvil (consulta) / Desktop (administración)
 
 ## 1. Contexto y objetivo
@@ -32,15 +32,15 @@ VinylLab ofrece servicios reservables (p. ej. sesiones de escucha, grabación, l
 | Service | id, name, description, price, duration_minutes, is_active | Relacionada con Reservation |
 
 ## 6. Criterios de aceptación
-- [ ] **CA-1:** Listado móvil → `200` solo servicios activos.
-- [ ] **CA-2:** Detalle existente/inexistente → `200`/`404`.
-- [ ] **CA-3:** Crear servicio válido (body JSON) → `201` con ID asignado.
-- [ ] **CA-4:** Datos inválidos → `422`.
-- [ ] **CA-5:** Actualizar/eliminar ID inexistente → `404`.
-- [ ] **CA-6:** Reservar un servicio inactivo → `400` (ver spec 004).
-- [ ] **CA-7:** Crear o actualizar un servicio sin `duration_minutes`, con `0`, negativo o mayor que 1440 → `422`.
-- [ ] **CA-8:** Eliminar un servicio con reservas (de cualquier estado) → `409` y el servicio no se borra.
-- [ ] **CA-9:** Eliminar un servicio sin reservas → `200`.
+- [x] **CA-1:** Listado móvil → `200` solo servicios activos.
+- [x] **CA-2:** Detalle existente/inexistente → `200`/`404`.
+- [x] **CA-3:** Crear servicio válido (body JSON) → `201` con ID asignado.
+- [x] **CA-4:** Datos inválidos → `422`.
+- [x] **CA-5:** Actualizar/eliminar ID inexistente → `404`.
+- [x] **CA-6:** Reservar un servicio inactivo → `400` (ver spec 004).
+- [x] **CA-7:** Crear o actualizar un servicio sin `duration_minutes`, con `0`, negativo o mayor que 1440 → `422`.
+- [x] **CA-8:** Eliminar un servicio con reservas (de cualquier estado) → `409` y el servicio no se borra.
+- [x] **CA-9:** Eliminar un servicio sin reservas → `200`.
 
 ## 7. Casos límite y errores
 - Fichero vacío → lista vacía.

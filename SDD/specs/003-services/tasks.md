@@ -26,7 +26,7 @@
 - [x] T033 Desktop: `DELETE /services/{id}` → `409` si el servicio tiene reservas (CA-8)
 
 ## Fase 5 — Validación y documentación
-- [ ] T040 Ejecutar `pytest` y marcar CA cumplidos
-- [ ] T041 Actualizar `/docs` y colección Postman
-- [ ] T042 Script DDL/DML de `services` en `sql/`
-- [ ] T043 Estado de la spec → `Done`
+- [x] T040 Ejecutar `pytest` y marcar CA cumplidos (CA-1..CA-9; CA-6 con `checkService` en `models/reservation.py`)
+- [x] T041 Actualizar `/docs` y colección Postman → `docs/openapi/*_services.openapi.json`, `docs/postman/003_services.postman_collection.json`, `notes.txt`
+- [x] T042 Script DDL/DML de `services` en `sql/` → `sql/ddl/03_services.sql`, `sql/dml/03_services.sql`
+- [x] T043 Estado de la spec → `Done`

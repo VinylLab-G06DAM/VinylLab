@@ -1,4 +1,4 @@
-"""Tests for SDD spec 003-services (CA-1 .. CA-5, CA-7 .. CA-9)."""
+"""Tests for SDD spec 003-services (CA-1 .. CA-9)."""
 
 import json
 
@@ -7,7 +7,9 @@ from fastapi.testclient import TestClient
 
 import models.reservation as reservation_model
 import models.service as service_model
+from desktop.reservation_desktop_api import app as desktop_reservations_app
 from desktop.service_desktop_api import app as desktop_app
+from movil.reservation_movil_api import app as movil_reservations_app
 from movil.service_movil_api import app as movil_app
 
 VALID = {"name": "Limpieza", "description": "Ultrasonidos", "price": 15, "duration_minutes": 60}
@@ -173,3 +175,48 @@ def test_delete_service_without_reservations_returns_200(desktop):
     assert response.status_code == 200
     assert response.json()["service"]["id"] == 4
     assert desktop.get("/services/4").status_code == 404
+
+
+# --- CA-6: reservations and inactive services -----------------------------
+
+def booking(service_id, client_id=1):
+    return {"client_id": client_id, "service_id": service_id, "reservation_date": "2026-12-10",
+            "starts_at": "10:00:00", "ends_at": "11:00:00"}
+
+
+@pytest.fixture
+def reservations_desktop():
+    return TestClient(desktop_reservations_app)
+
+
+def test_booking_inactive_service_returns_400(reservations_desktop, alice):
+    movil_reservations = TestClient(movil_reservations_app)
+
+    assert reservations_desktop.post("/postreservation", json=booking(2)).status_code == 400
+    assert movil_reservations.post("/postreservation", json=booking(2, alice.id)).status_code == 400
+
+
+def test_booking_unknown_service_returns_404(reservations_desktop):
+    assert reservations_desktop.post("/postreservation", json=booking(999)).status_code == 404
+
+
+def test_booking_active_service_returns_201(reservations_desktop):
+    assert reservations_desktop.post("/postreservation", json=booking(1)).status_code == 201
+
+
+def test_existing_reservation_of_deactivated_service_can_still_be_cancelled(desktop, reservations_desktop):
+    desktop.patch("/services/1/deactivate")
+    current = reservations_desktop.get("/getreservations/1").json()
+
+    response = reservations_desktop.put("/putreservation/1", json={**current, "status": "CANCELLED"})
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "CANCELLED"
+
+
+def test_moving_reservation_to_inactive_service_returns_400(reservations_desktop):
+    current = reservations_desktop.get("/getreservations/1").json()
+
+    response = reservations_desktop.put("/putreservation/1", json={**current, "service_id": 2})
+
+    assert response.status_code == 400

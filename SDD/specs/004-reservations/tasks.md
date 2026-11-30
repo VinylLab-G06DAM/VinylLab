@@ -20,7 +20,7 @@
 - [x] T020 Modelo `Reservation` y persistencia JSON
 - [x] T021 `checkSlot` con RN-1, RN-2, RN-3
 - [ ] T022 Tipar `status` con `Literal` (RN-5)
-- [ ] T023 Validar existencia de cliente y servicio activo (RN-4) — depende de specs 001 y 003
+- [ ] T023 Validar existencia de cliente y servicio activo (RN-4) — depende de specs 001 y 003. _(Parte del servicio hecha en #13 con `checkService`; falta validar el cliente en desktop)_
 - [ ] T024 Validar que la duración coincide con `duration_minutes` del servicio (RN-8) — depende de 003
 
 ## Fase 4 — Endpoints
