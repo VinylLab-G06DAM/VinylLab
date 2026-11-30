@@ -11,6 +11,7 @@ Lógica centralizada en `models/reservation.py` (`checkSlot`, `insertReservation
 - `checkSlot` ya implementa RN-1, RN-2, RN-3 y CA-6 (excluye su propio ID); adyacencia permitida.
 - Móvil ya valida que el cliente existe y devuelve `403` si se modifica una reserva de otro cliente; solo permite pasar a `CANCELLED`.
 - Falta validar existencia del servicio y que esté activo (RN-4), y la existencia del cliente en desktop.
+- Falta validar que la duración coincida con `duration_minutes` del servicio (RN-8, depende de 003).
 - Falta validar `status` contra la lista de RN-5 (usar `Literal`/`Enum`).
 - Desktop `GET /getreservations` aún no tiene filtros `date`/`client_id` (RF-3).
 
@@ -63,7 +64,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 CREATE TABLE reservations (
     id               SERIAL PRIMARY KEY,
     client_id        INT REFERENCES users(id) ON DELETE SET NULL, -- NULL si el cliente fue borrado (RN-4 de 001)
-    service_id       INT NOT NULL REFERENCES services(id),
+    service_id       INT NOT NULL REFERENCES services(id) ON DELETE RESTRICT, -- no se borra un servicio con reservas (RN-4 de 003)
     reservation_date DATE NOT NULL,
     starts_at        TIME NOT NULL,
     ends_at          TIME NOT NULL,

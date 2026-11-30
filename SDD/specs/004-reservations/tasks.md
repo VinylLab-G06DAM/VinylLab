@@ -14,12 +14,14 @@
 - [ ] T015 [P] Test actualizar sin conflicto consigo misma → 200 (CA-6)
 - [ ] T016 [P] Test ID inexistente → 404 (CA-7)
 - [ ] T017 [P] Test cliente/servicio inexistente o servicio inactivo (CA-8)
+- [ ] T018 [P] Test duración distinta de `duration_minutes` del servicio → 400 (CA-9)
 
 ## Fase 3 — Modelo y datos
 - [x] T020 Modelo `Reservation` y persistencia JSON
 - [x] T021 `checkSlot` con RN-1, RN-2, RN-3
 - [ ] T022 Tipar `status` con `Literal` (RN-5)
 - [ ] T023 Validar existencia de cliente y servicio activo (RN-4) — depende de specs 001 y 003
+- [ ] T024 Validar que la duración coincide con `duration_minutes` del servicio (RN-8) — depende de 003
 
 ## Fase 4 — Endpoints
 - [x] T030 Endpoints móviles (listar, crear, actualizar)

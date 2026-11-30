@@ -30,6 +30,7 @@ Los clientes reservan servicios en franjas horarias y el administrador gestiona 
 - **RN-5:** Estados válidos: `PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`.
 - **RN-6:** [NEEDS CLARIFICATION: ¿el solape es global (un único estudio) o por servicio?]
 - **RN-7:** [NEEDS CLARIFICATION: horario de apertura y si se permiten reservas en fechas pasadas.]
+- **RN-8:** La duración de la reserva (`ends_at - starts_at`) DEBE ser exactamente la `duration_minutes` del servicio (RF-4 de 003); si no → `400`.
 
 ## 5. Entidades clave
 | Entidad | Atributos | Notas |
@@ -45,6 +46,7 @@ Los clientes reservan servicios en franjas horarias y el administrador gestiona 
 - [ ] **CA-6:** Modificar una reserva sin cambiar su franja no da conflicto consigo misma → `200`.
 - [ ] **CA-7:** Operar sobre ID inexistente → `404`.
 - [ ] **CA-8:** Cliente o servicio inexistente / servicio inactivo → error (RN-4).
+- [ ] **CA-9:** Reserva cuya duración no coincide con la `duration_minutes` del servicio → `400` (RN-8).
 
 ## 7. Casos límite y errores
 - Reservas adyacentes (fin de una = inicio de otra) NO se consideran solape.
