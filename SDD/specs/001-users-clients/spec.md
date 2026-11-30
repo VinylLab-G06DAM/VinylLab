@@ -22,13 +22,14 @@ Los clientes de VinylLab necesitan una cuenta para reservar servicios desde la a
 - **RF-4:** El sistema DEBE permitir cambiar la contraseña verificando la actual.
 - **RF-5:** El administrador DEBE disponer de CRUD completo de clientes.
 - **RF-6:** Ninguna respuesta DEBE incluir la contraseña ni su hash.
-- **RF-7:** [NEEDS CLARIFICATION: ¿el login devuelve un token (JWT) o solo los datos del usuario en esta fase?]
+- **RF-7:** El login DEBE devolver un token JWT de acceso junto con los datos públicos del usuario. Los endpoints móviles `/users/{user_id}` (consulta, edición y cambio de contraseña) DEBEN exigir ese token y solo permitir operar sobre el propio usuario.
 
 ## 4. Reglas de negocio
 - **RN-1:** El email es único (comparación sin distinguir mayúsculas).
 - **RN-2:** Contraseña mínima de 4 caracteres.
 - **RN-3:** Un usuario inactivo (`is_active = false`) no puede iniciar sesión.
-- **RN-4:** [NEEDS CLARIFICATION: ¿se puede borrar un cliente con reservas activas o se desactiva?]
+- **RN-4:** Se puede borrar un cliente aunque tenga reservas activas. Al borrarlo, todas sus reservas `PENDING` o `CONFIRMED` pasan a `CANCELLED`; las `CANCELLED` y `COMPLETED` se conservan sin cambios como historial.
+- **RN-5:** El token JWT caduca a los 60 minutos. Un token ausente, inválido o caducado → `401`; un token válido de otro usuario → `403`.
 
 ## 5. Entidades clave
 | Entidad | Atributos | Notas |
@@ -38,19 +39,27 @@ Los clientes de VinylLab necesitan una cuenta para reservar servicios desde la a
 ## 6. Criterios de aceptación
 - [ ] **CA-1:** Registro válido → `201` con el usuario público (sin contraseña).
 - [ ] **CA-2:** Registro con email existente → `409`.
-- [ ] **CA-3:** Login correcto → `200`; credenciales incorrectas → `401`.
+- [ ] **CA-3:** Login correcto → `200` con `access_token`, `token_type = "bearer"` y el usuario público; credenciales incorrectas → `401`.
 - [ ] **CA-4:** Consultar usuario inexistente → `404`.
 - [ ] **CA-5:** Editar perfil con email de otro usuario → `409`.
 - [ ] **CA-6:** Cambio de contraseña con contraseña actual incorrecta → `401`.
 - [ ] **CA-7:** Desktop: CRUD de clientes devuelve `200/201` y `404` para IDs inexistentes.
 - [ ] **CA-8:** Ninguna respuesta contiene `password` ni `password_hash`.
+- [ ] **CA-9:** Endpoints móviles `/users/{user_id}` sin token, con token inválido o caducado → `401`.
+- [ ] **CA-10:** Endpoints móviles `/users/{user_id}` con token de otro usuario → `403`.
+- [ ] **CA-11:** Borrar un cliente con reservas `PENDING`/`CONFIRMED` → `200`; esas reservas quedan `CANCELLED` y las `CANCELLED`/`COMPLETED` no cambian.
 
 ## 7. Casos límite y errores
 - Fichero `users_ddbb.json` vacío o inexistente → se trata como lista vacía.
 - Campos vacíos o demasiado cortos → `422` (validación Pydantic).
+- Token de un usuario borrado o desactivado después del login → `401`.
+- Borrar un cliente sin reservas → `200` sin cambios en reservas.
 
 ## 8. Fuera de alcance
 - Recuperación de contraseña por email, OAuth, roles avanzados.
+- Refresh tokens y revocación de tokens.
+- Autenticación de los endpoints de administración (desktop) en esta fase.
 
 ## 9. Preguntas abiertas
-- [ ] RF-7 (tokens) · RN-4 (borrado vs. desactivación).
+- [x] RF-7 → JWT en el login y endpoints móviles de usuario protegidos.
+- [x] RN-4 → se permite borrar; las reservas activas del cliente pasan a `CANCELLED`.
