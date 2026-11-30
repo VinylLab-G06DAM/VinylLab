@@ -8,12 +8,28 @@
 Lógica centralizada en `models/reservation.py` (`checkSlot`, `insertReservation`, `updateReservation`, `deleteReservation`) sobre `ddbb/reservations_ddbb.json`. Routers en `movil/reservation_movil_api.py` y `desktop/reservation_desktop_api.py`.
 
 ## 2. Estado actual detectado
-- `checkSlot` ya implementa RN-1, RN-2, RN-3 y CA-6 (excluye su propio ID); adyacencia permitida.
+- `checkSlot` ya implementa RN-1, RN-2, RN-3, RN-6 (solape global, sin mirar el servicio) y CA-6 (excluye su propio ID); adyacencia permitida.
 - Móvil ya valida que el cliente existe y devuelve `403` si se modifica una reserva de otro cliente; solo permite pasar a `CANCELLED`.
 - Validación del servicio hecha (`checkService`: inexistente → `404`, inactivo → `400`, ver 003). Falta validar la existencia del cliente en desktop (RN-4).
 - Falta validar que la duración coincida con `duration_minutes` del servicio (RN-8, depende de 003).
 - Falta validar `status` contra la lista de RN-5 (usar `Literal`/`Enum`).
 - Desktop `GET /getreservations` aún no tiene filtros `date`/`client_id` (RF-3).
+- Falta `checkSchedule` (RN-7): días, horario y fechas pasadas.
+
+RN-7 en `models/reservation.py`:
+```python
+OPENING_TIME, CLOSING_TIME = time(10, 0), time(20, 0)
+CLOSED_WEEKDAYS = {6}  # domingo (date.weekday())
+
+def checkSchedule(r: Reservation, previous: Reservation | None = None) -> None:
+    moved = previous is None or (previous.reservation_date, previous.starts_at, previous.ends_at) != (r.reservation_date, r.starts_at, r.ends_at)
+    if not moved:
+        return  # cambiar solo el estado/notas de una reserva (aunque sea pasada) está permitido
+    if r.reservation_date.weekday() in CLOSED_WEEKDAYS: 400
+    if r.starts_at < OPENING_TIME or r.ends_at > CLOSING_TIME: 400
+    if datetime.combine(r.reservation_date, r.starts_at) < datetime.now(): 400
+```
+Se llama en `insertReservation` y `updateReservation`, antes de `checkSlot`. `datetime.now()` usa la hora local del servidor.
 
 ## 3. Constitution Check
 - [x] II. Regla de solape centralizada en `models/`
@@ -56,6 +72,9 @@ class Reservation(BaseModel):
 |----------|--------|
 | Cancelar = `status CANCELLED` (no borrar) | Mantener historial del cliente |
 | Intervalos semiabiertos `[inicio, fin)` | Permite reservas adyacentes |
+| Solape global (RN-6) | Un único estudio: un servicio ocupa el local entero |
+| Validar RN-7 solo si cambian fecha u hora | Permite cerrar (`COMPLETED`) o cancelar reservas pasadas sin bloquearlas |
+| Fechas pasadas solo en la API, no en SQL | `now()` no puede usarse en un `CHECK` de forma fiable |
 
 ## 8. Migración a PostgreSQL (borrador)
 ```sql
@@ -72,11 +91,14 @@ CREATE TABLE reservations (
                      CHECK (status IN ('PENDING','CONFIRMED','CANCELLED','COMPLETED')),
     notes            TEXT,
     CHECK (starts_at < ends_at),
-    EXCLUDE USING gist (
+    CHECK (starts_at >= TIME '10:00' AND ends_at <= TIME '20:00'),  -- RN-7: horario
+    CHECK (EXTRACT(ISODOW FROM reservation_date) <> 7),             -- RN-7: domingo cerrado
+    EXCLUDE USING gist (                                             -- RN-6: solape global
         tsrange(reservation_date + starts_at, reservation_date + ends_at) WITH &&
     ) WHERE (status IN ('PENDING','CONFIRMED'))
 );
 ```
+La regla de fechas pasadas de RN-7 se valida en la API, no en SQL.
 
 ## 9. Riesgos
 - Condiciones de carrera con escrituras concurrentes al JSON (mitigado en PostgreSQL con la restricción `EXCLUDE`).

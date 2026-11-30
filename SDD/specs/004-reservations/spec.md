@@ -28,8 +28,13 @@ Los clientes reservan servicios en franjas horarias y el administrador gestiona 
 - **RN-3:** Las reservas canceladas no bloquean franjas.
 - **RN-4:** `client_id` y `service_id` deben existir; el servicio debe estar activo → si no `400`/`404`.
 - **RN-5:** Estados válidos: `PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`.
-- **RN-6:** [NEEDS CLARIFICATION: ¿el solape es global (un único estudio) o por servicio?]
-- **RN-7:** [NEEDS CLARIFICATION: horario de apertura y si se permiten reservas en fechas pasadas.]
+- **RN-6:** El solape es **global**: VinylLab es un único estudio, así que dos reservas activas nunca pueden solaparse, aunque sean de servicios distintos (RN-2).
+- **RN-7:** Horario y fechas:
+  - **Días:** de lunes a sábado; los domingos está cerrado.
+  - **Horario:** de 10:00 a 20:00. La reserva debe empezar a las 10:00 o más tarde y terminar a las 20:00 o antes.
+  - **Fechas pasadas:** no se puede crear una reserva cuyo inicio (`reservation_date` + `starts_at`) sea anterior al momento actual, ni mover una reserva existente al pasado.
+  - **Reservas ya pasadas:** desktop puede seguir editándolas o cancelándolas sin cambiar su fecha ni su hora, por ejemplo para marcarlas como `COMPLETED`.
+  - Incumplir cualquiera de estas reglas → `400`.
 - **RN-8:** La duración de la reserva (`ends_at - starts_at`) DEBE ser exactamente la `duration_minutes` del servicio (RF-4 de 003); si no → `400`.
 
 ## 5. Entidades clave
@@ -47,13 +52,21 @@ Los clientes reservan servicios en franjas horarias y el administrador gestiona 
 - [ ] **CA-7:** Operar sobre ID inexistente → `404`.
 - [ ] **CA-8:** Cliente o servicio inexistente / servicio inactivo → error (RN-4).
 - [ ] **CA-9:** Reserva cuya duración no coincide con la `duration_minutes` del servicio → `400` (RN-8).
+- [ ] **CA-10:** Reserva en domingo, que empieza antes de las 10:00 o termina después de las 20:00 → `400` (RN-7).
+- [ ] **CA-11:** Crear una reserva en el pasado, o mover una existente al pasado → `400`; cambiar solo el estado de una reserva pasada → `200` (RN-7).
+- [ ] **CA-12:** Dos reservas activas de **servicios distintos** en franjas que se solapan → `409` (RN-6).
 
 ## 7. Casos límite y errores
 - Reservas adyacentes (fin de una = inicio de otra) NO se consideran solape.
+- Una reserva de 10:00 a 11:00 o de 19:00 a 20:00 es válida (los límites del horario están incluidos).
+- "Ahora" se toma de la hora local del servidor (Europe/Madrid).
 - Escrituras simultáneas sobre el JSON (riesgo en fase JSON; resuelto con transacciones en PostgreSQL).
 
 ## 8. Fuera de alcance
 - Notificaciones por email/push, pagos, recordatorios.
+- Festivos, cierres puntuales y horarios distintos por día o por servicio.
+- Varias salas o recursos en paralelo (el solape es global, RN-6).
 
 ## 9. Preguntas abiertas
-- [ ] RN-6 (alcance del solape) · RN-7 (horario y fechas pasadas).
+- [x] RN-6 → solape global (un único estudio).
+- [x] RN-7 → lunes a sábado, de 10:00 a 20:00; no se permiten reservas en el pasado (desktop puede editar o cancelar las pasadas sin moverlas).
