@@ -7,35 +7,26 @@
 ## 1. Resumen
 Lógica centralizada en `models/reservation.py` (`checkSlot`, `insertReservation`, `updateReservation`, `deleteReservation`) sobre `ddbb/reservations_ddbb.json`. Routers en `movil/reservation_movil_api.py` y `desktop/reservation_desktop_api.py`.
 
-## 2. Estado actual detectado
-- `checkSlot` ya implementa RN-1, RN-2, RN-3, RN-6 (solape global, sin mirar el servicio) y CA-6 (excluye su propio ID); adyacencia permitida.
-- Móvil ya valida que el cliente existe y devuelve `403` si se modifica una reserva de otro cliente; solo permite pasar a `CANCELLED`.
-- Validación del servicio hecha (`checkService`: inexistente → `404`, inactivo → `400`, ver 003). Falta validar la existencia del cliente en desktop (RN-4).
-- Falta validar que la duración coincida con `duration_minutes` del servicio (RN-8, depende de 003).
-- Falta validar `status` contra la lista de RN-5 (usar `Literal`/`Enum`).
-- Desktop `GET /getreservations` aún no tiene filtros `date`/`client_id` (RF-3).
-- Falta `checkSchedule` (RN-7): días, horario y fechas pasadas.
-
-RN-7 en `models/reservation.py`:
-```python
-OPENING_TIME, CLOSING_TIME = time(10, 0), time(20, 0)
-CLOSED_WEEKDAYS = {6}  # domingo (date.weekday())
-
-def checkSchedule(r: Reservation, previous: Reservation | None = None) -> None:
-    moved = previous is None or (previous.reservation_date, previous.starts_at, previous.ends_at) != (r.reservation_date, r.starts_at, r.ends_at)
-    if not moved:
-        return  # cambiar solo el estado/notas de una reserva (aunque sea pasada) está permitido
-    if r.reservation_date.weekday() in CLOSED_WEEKDAYS: 400
-    if r.starts_at < OPENING_TIME or r.ends_at > CLOSING_TIME: 400
-    if datetime.combine(r.reservation_date, r.starts_at) < datetime.now(): 400
-```
-Se llama en `insertReservation` y `updateReservation`, antes de `checkSlot`. `datetime.now()` usa la hora local del servidor.
+## 2. Estado actual
+Implementado (issues #15 y #16) en `models/reservation.py`:
+- `validateReservation()` se ejecuta en `insertReservation` y `updateReservation`, en este orden:
+  1. `checkClient`: el cliente existe al crear o al cambiar de cliente (RN-4) → `404`.
+  2. `checkService`: servicio inexistente → `404`; inactivo → `400` (CA-6 de 003).
+  3. RN-1: `starts_at < ends_at` → `400`.
+  4. `checkSchedule`, **solo si cambian fecha, horas o servicio**: domingo, fuera de 10:00–20:00, inicio en el pasado (RN-7) o duración distinta de `duration_minutes` (RN-8) → `400`.
+  5. `checkSlot`: solape global entre reservas activas (RN-2, RN-3, RN-6) → `409`.
+- `status` tipado con `Literal` (RN-5) → valores desconocidos dan `422`.
+- `now()` envuelve `datetime.now()` (hora local del servidor) para poder fijarla en los tests.
+- Desktop `GET /getreservations?date=&client_id=` con filtros opcionales (RF-3) y `getReservation()` para el detalle.
+- Móvil mantiene sus reglas: `403` si la reserva es de otro cliente, solo puede cancelar, y las reservas nuevas siempre son `PENDING`.
+- Validar solo cuando la reserva se reprograma permite cancelar o cerrar reservas pasadas, de clientes borrados o de servicios desactivados después.
+- Datos: se añade la usuaria 3 (`lucia@vinyllab.com`) a `ddbb/users_ddbb.json` y `sql/dml/01_users.sql`, porque las reservas de ejemplo 3 y 6 la referenciaban sin existir.
 
 ## 3. Constitution Check
 - [x] II. Regla de solape centralizada en `models/`
 - [x] V. `201`, `400`, `404`, `409`
 - [x] VII. Regla de consistencia de reservas
-- [ ] VIII. Tests pendientes
+- [x] VIII. Tests en `tests/test_reservations.py` (CA-1..CA-12)
 
 ## 4. Modelo de datos
 ```python

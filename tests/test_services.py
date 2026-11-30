@@ -192,16 +192,16 @@ def reservations_desktop():
 def test_booking_inactive_service_returns_400(reservations_desktop, alice):
     movil_reservations = TestClient(movil_reservations_app)
 
-    assert reservations_desktop.post("/postreservation", json=booking(2)).status_code == 400
+    assert reservations_desktop.post("/postreservation", json=booking(2, alice.id)).status_code == 400
     assert movil_reservations.post("/postreservation", json=booking(2, alice.id)).status_code == 400
 
 
-def test_booking_unknown_service_returns_404(reservations_desktop):
-    assert reservations_desktop.post("/postreservation", json=booking(999)).status_code == 404
+def test_booking_unknown_service_returns_404(reservations_desktop, alice):
+    assert reservations_desktop.post("/postreservation", json=booking(999, alice.id)).status_code == 404
 
 
-def test_booking_active_service_returns_201(reservations_desktop):
-    assert reservations_desktop.post("/postreservation", json=booking(1)).status_code == 201
+def test_booking_active_service_returns_201(reservations_desktop, alice):
+    assert reservations_desktop.post("/postreservation", json=booking(1, alice.id)).status_code == 201
 
 
 def test_existing_reservation_of_deactivated_service_can_still_be_cancelled(desktop, reservations_desktop):
