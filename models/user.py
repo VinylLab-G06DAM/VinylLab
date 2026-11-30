@@ -3,7 +3,7 @@ import hmac
 import json
 import secrets
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
@@ -27,6 +27,13 @@ class UserRecord(UserPublic):
     """Stored user/client record including hashed password."""
 
     password_hash: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    user: UserPublic
 
 
 class UserRegister(BaseModel):

@@ -53,7 +53,12 @@
           "name": "My reservations (client 1)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{movil_url}}/getreservations?client_id=1",
               "host": [
@@ -84,10 +89,15 @@
           ]
         },
         {
-          "name": "Reservations of unknown client → 404",
+          "name": "Reservations of another client: 403",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{movil_url}}/getreservations?client_id=999999",
               "host": [
@@ -110,7 +120,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -124,6 +134,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -167,6 +181,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -208,6 +226,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -250,6 +272,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -293,6 +319,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -333,10 +363,67 @@
       "name": "Desktop · Reservations",
       "item": [
         {
+          "name": "Administrator login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/admin/login",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "admin",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"admin_access_token\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"admin_access_token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Health",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/",
               "host": [
@@ -377,7 +464,12 @@
           "name": "Agenda (all)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/getreservations",
               "host": [
@@ -404,7 +496,12 @@
           "name": "Agenda filtered by date (CA-5)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/getreservations?date=2026-12-04",
               "host": [
@@ -438,7 +535,12 @@
           "name": "Agenda filtered by client (CA-5)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/getreservations?client_id=3",
               "host": [
@@ -472,7 +574,12 @@
           "name": "Get reservation 1",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/getreservations/1",
               "host": [
@@ -500,7 +607,12 @@
           "name": "Get unknown reservation → 404 (CA-7)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/getreservations/999999",
               "host": [
@@ -532,6 +644,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -574,6 +690,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -615,6 +735,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -656,6 +780,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -697,6 +825,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -738,6 +870,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -779,6 +915,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -820,6 +960,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -861,6 +1005,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -902,6 +1050,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -940,7 +1092,12 @@
           "name": "Delete desktop reservation",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/deletereservation/{{desktop_res_id}}",
               "host": [
@@ -968,7 +1125,12 @@
           "name": "Delete mobile reservation",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/deletereservation/{{mobile_res_id}}",
               "host": [
@@ -996,7 +1158,12 @@
           "name": "Delete mobile reservation 2",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/deletereservation/{{mobile_res_id_2}}",
               "host": [
@@ -1024,7 +1191,12 @@
           "name": "Get deleted reservation → 404",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/getreservations/{{desktop_res_id}}",
               "host": [
@@ -1078,6 +1250,14 @@
     },
     {
       "key": "desktop_res_id",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "admin_access_token",
       "value": ""
     }
   ]

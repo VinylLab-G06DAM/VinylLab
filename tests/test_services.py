@@ -53,8 +53,8 @@ def movil():
 
 
 @pytest.fixture
-def desktop():
-    return TestClient(desktop_app)
+def desktop(admin_headers):
+    return TestClient(desktop_app, headers=admin_headers)
 
 
 def ids(response):
@@ -185,12 +185,15 @@ def booking(service_id, client_id=1):
 
 
 @pytest.fixture
-def reservations_desktop():
-    return TestClient(desktop_reservations_app)
+def reservations_desktop(admin_headers):
+    return TestClient(desktop_reservations_app, headers=admin_headers)
 
 
 def test_booking_inactive_service_returns_400(reservations_desktop, alice):
+    from models.auth import create_access_token
+
     movil_reservations = TestClient(movil_reservations_app)
+    movil_reservations.headers["Authorization"] = f"Bearer {create_access_token(alice)}"
 
     assert reservations_desktop.post("/postreservation", json=booking(2, alice.id)).status_code == 400
     assert movil_reservations.post("/postreservation", json=booking(2, alice.id)).status_code == 400

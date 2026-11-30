@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "VinylLab",
+    "slug": "vinyllab-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "platforms": ["android"],
+    "plugins": ["expo-secure-store"],
+    "android": {
+      "package": "com.vinyllab.mobile"
+    }
+  }
+}

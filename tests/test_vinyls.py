@@ -39,8 +39,8 @@ def movil():
 
 
 @pytest.fixture
-def desktop():
-    return TestClient(desktop_app)
+def desktop(admin_headers):
+    return TestClient(desktop_app, headers=admin_headers)
 
 
 def ids(response):

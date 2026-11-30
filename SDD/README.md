@@ -16,7 +16,8 @@ SDD/
     ├── 001-users-clients/    # Usuarios (móvil) y clientes (desktop) — Qingfei
     ├── 002-vinyl-catalog/    # Catálogo de vinilos — Victor
     ├── 003-services/         # Catálogo de servicios — Victor
-    └── 004-reservations/     # Reservas y agenda — Eric
+    ├── 004-reservations/     # Reservas y agenda — Eric
+    └── 005-mobile-app/       # Aplicación Android y pedidos
 ```
 
 Cada carpeta de `specs/` contiene:
