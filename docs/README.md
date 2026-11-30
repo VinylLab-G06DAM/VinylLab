@@ -7,6 +7,8 @@ Especificaciones exportadas de cada API. FastAPI también las sirve en vivo en `
 |---------|-----|
 | `openapi/movil_users.openapi.json` | `movil.user_movil_api:app` |
 | `openapi/desktop_clients.openapi.json` | `desktop.client_desktop_api:app` |
+| `openapi/movil_vinyls.openapi.json` | `movil.vinyl_movil_api:app` |
+| `openapi/desktop_vinyls.openapi.json` | `desktop.vinyl_desktop_api:app` |
 
 Para regenerarlas tras cambiar endpoints:
 
@@ -15,19 +17,20 @@ python -c "import json; from movil.user_movil_api import app; open('docs/openapi
 ```
 
 ## Postman (`postman/`)
-`postman/001_users_clients.postman_collection.json` cubre la spec `001-users-clients`. Cada petición incluye tests de código de estado y comprueba que no se expone ninguna contraseña (CA-8).
+Una colección por spec. Cada petición incluye tests de código de estado. Cada colección necesita sus dos APIs (móvil en el puerto 8000 y desktop en el 8001):
 
-1. Arranca las APIs:
-   ```bash
-   uvicorn movil.user_movil_api:app --port 8000
-   uvicorn desktop.client_desktop_api:app --port 8001
-   ```
-2. Importa la colección en Postman (variables `movil_url` y `desktop_url` ya configuradas) o ejecútala con Newman:
-   ```bash
-   npx newman run docs/postman/001_users_clients.postman_collection.json
-   ```
+| Colección | Spec | Arrancar |
+|-----------|------|----------|
+| `postman/001_users_clients.postman_collection.json` | `001-users-clients` | `uvicorn movil.user_movil_api:app --port 8000` y `uvicorn desktop.client_desktop_api:app --port 8001` |
+| `postman/002_vinyl_catalog.postman_collection.json` | `002-vinyl-catalog` | `uvicorn movil.vinyl_movil_api:app --port 8000` y `uvicorn desktop.vinyl_desktop_api:app --port 8001` |
 
-> La colección **escribe** en `ddbb/users_ddbb.json` (crea un usuario de prueba). Restaura los datos con `git checkout -- ddbb/users_ddbb.json`.
+Importa la colección en Postman (variables `movil_url` y `desktop_url` ya configuradas) o ejecútala con Newman:
+
+```bash
+npx newman run docs/postman/002_vinyl_catalog.postman_collection.json
+```
+
+> Las colecciones **escriben** en `ddbb/` (la de usuarios crea un usuario de prueba; la de vinilos crea y borra sus propios vinilos, pero reescribe el JSON). Restaura los datos con `git checkout -- ddbb/`.
 
 Usuarios de ejemplo: `ana@vinyllab.com` y `carlos@vinyllab.com`, contraseña `password123`.
 
@@ -36,5 +39,7 @@ Scripts PostgreSQL numerados por entidad, para ejecutarlos en orden (las FK depe
 
 ```bash
 psql -d vinyllab -f sql/ddl/01_users.sql
+psql -d vinyllab -f sql/ddl/02_vinyls.sql
 psql -d vinyllab -f sql/dml/01_users.sql
+psql -d vinyllab -f sql/dml/02_vinyls.sql
 ```

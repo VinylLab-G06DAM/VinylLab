@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](./spec.md)
 - **Responsable:** Victor
-- **Estado:** In Progress
+- **Estado:** Done
 
 ## 1. Resumen
 Lógica y acceso a datos en `models/vinyl.py` sobre `ddbb/vinyls_ddbb.json`. Routers en `movil/vinyl_movil_api.py` (lectura) y `desktop/vinyl_desktop_api.py` (CRUD).
