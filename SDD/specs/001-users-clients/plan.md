@@ -18,7 +18,7 @@ Modelos y lógica en `models/user.py` (hash PBKDF2, unicidad de email, CRUD sobr
 - [x] V. `401` sin token/token inválido, `403` token de otro usuario
 - [x] VI. `UserPublic` sin campos sensibles; `UserRecord` solo interno; secreto JWT fuera del repositorio
 - [x] IX. Única dependencia nueva: PyJWT
-- [ ] VIII. Tests pendientes
+- [ ] VIII. Tests: CA-1, CA-2, CA-4..CA-8 cubiertos en `tests/test_users.py`; pendientes CA-3 (token), CA-9..CA-11
 
 ## 4. Modelo de datos
 ```python
