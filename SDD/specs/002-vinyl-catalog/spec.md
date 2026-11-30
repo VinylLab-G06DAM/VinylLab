@@ -2,7 +2,7 @@
 
 - **ID:** 002-vinyl-catalog
 - **Responsable:** Victor
-- **Estado:** In Progress
+- **Estado:** Done
 - **Clientes afectados:** Móvil (consulta) / Desktop (administración)
 
 ## 1. Contexto y objetivo
@@ -36,15 +36,15 @@ Los clientes quieren explorar los vinilos disponibles en VinylLab, y el administ
 | Vinyl | id, name, author, price, is_active, genre?, release_year?, cover_url?, stock, description?, label? | `?` = opcional (RF-5) |
 
 ## 6. Criterios de aceptación
-- [ ] **CA-1:** Listado móvil → `200` solo con vinilos activos.
-- [ ] **CA-2:** Detalle de ID existente → `200`; inexistente → `404`.
-- [ ] **CA-3:** Crear vinilo válido (body JSON) → `201` con ID asignado.
-- [ ] **CA-4:** Precio negativo o campos vacíos → `422`.
-- [ ] **CA-5:** Actualizar/eliminar ID inexistente → `404`.
-- [ ] **CA-6:** Desactivar vinilo → deja de aparecer en el listado móvil.
-- [ ] **CA-7:** Crear un vinilo solo con `name`, `author` y `price` → `201` con `stock = 0` y los demás campos de RF-5 a `null`.
-- [ ] **CA-8:** `stock` negativo, `release_year` fuera de rango o `cover_url` sin `http(s)://` → `422`.
-- [ ] **CA-9:** Un vinilo activo con `stock = 0` aparece en el listado móvil con `stock: 0`.
+- [x] **CA-1:** Listado móvil → `200` solo con vinilos activos.
+- [x] **CA-2:** Detalle de ID existente → `200`; inexistente → `404`.
+- [x] **CA-3:** Crear vinilo válido (body JSON) → `201` con ID asignado.
+- [x] **CA-4:** Precio negativo o campos vacíos → `422`.
+- [x] **CA-5:** Actualizar/eliminar ID inexistente → `404`.
+- [x] **CA-6:** Desactivar vinilo → deja de aparecer en el listado móvil.
+- [x] **CA-7:** Crear un vinilo solo con `name`, `author` y `price` → `201` con `stock = 0` y los demás campos de RF-5 a `null`.
+- [x] **CA-8:** `stock` negativo, `release_year` fuera de rango o `cover_url` sin `http(s)://` → `422`.
+- [x] **CA-9:** Un vinilo activo con `stock = 0` aparece en el listado móvil con `stock: 0`.
 
 ## 7. Casos límite y errores
 - Fichero de datos vacío o inexistente → lista vacía, no error 500.

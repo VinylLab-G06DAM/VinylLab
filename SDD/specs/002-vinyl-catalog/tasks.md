@@ -28,7 +28,7 @@
 - [x] T032 Mantener alias de las rutas antiguas (opcional) → descartado: ningún cliente las usa (ver plan §8)
 
 ## Fase 5 — Validación y documentación
-- [ ] T040 Ejecutar `pytest` y marcar CA cumplidos
-- [ ] T041 Actualizar `/docs`, colección Postman y [../../../notes.txt](../../../notes.txt)
-- [ ] T042 Script DDL/DML de `vinyls` en `sql/`
-- [ ] T043 Estado de la spec → `Done`
+- [x] T040 Ejecutar `pytest` y marcar CA cumplidos (CA-1..CA-9)
+- [x] T041 Actualizar `/docs`, colección Postman y [../../../notes.txt](../../../notes.txt) → `docs/openapi/*_vinyls.openapi.json`, `docs/postman/002_vinyl_catalog.postman_collection.json`
+- [x] T042 Script DDL/DML de `vinyls` en `sql/` → `sql/ddl/02_vinyls.sql`, `sql/dml/02_vinyls.sql`
+- [x] T043 Estado de la spec → `Done`
