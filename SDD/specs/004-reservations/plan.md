@@ -62,7 +62,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 CREATE TABLE reservations (
     id               SERIAL PRIMARY KEY,
-    client_id        INT NOT NULL REFERENCES users(id),
+    client_id        INT REFERENCES users(id) ON DELETE SET NULL, -- NULL si el cliente fue borrado (RN-4 de 001)
     service_id       INT NOT NULL REFERENCES services(id),
     reservation_date DATE NOT NULL,
     starts_at        TIME NOT NULL,
