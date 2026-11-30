@@ -1,7 +1,7 @@
 # Feature Spec: Aplicación móvil y pedidos
 
 - **ID:** 005-mobile-app
-- **Estado:** Clarified
+- **Estado:** In Progress
 - **Revisión:** spec y plan aprobados por el usuario; diseño provisional pendiente de contraste detallado.
 - **Creada:** 2026-11-30
 - **Clientes afectados:** Android / API compartida
@@ -27,6 +27,13 @@ permanecerá vigente hasta que este cambio se apruebe.
 - **HU-5:** Como cliente, quiero elegir entre recogida o envío nacional y entre pago en tienda u online.
 
 ## 3. Requisitos funcionales
+
+La primera entrega para revisión cubre la cuenta, los catálogos y las reservas
+con las APIs móviles. Los pedidos y pagos mantienen sus criterios separados en
+esta spec. La navegación parte de Inicio y ofrece Servicios, Discos, Reservas
+y Perfil. Reservas distingue las activas futuras del historial y conserva el
+servicio elegido si el cliente debe iniciar sesión. Una sesión rechazada por
+caducidad o revocación solicita volver a entrar.
 
 - **RF-1:** La app DEBE ofrecer registro, inicio y cierre de sesión, consulta y edición del perfil y cambio de contraseña.
 - **RF-2:** La app DEBE mostrar los vinilos y servicios activos y sus detalles.
@@ -63,10 +70,10 @@ permanecerá vigente hasta que este cambio se apruebe.
 
 ## 6. Criterios de aceptación
 
-- [ ] **CA-1:** Un cliente puede registrarse, iniciar sesión, cerrar sesión, consultar y editar su perfil y cambiar su contraseña.
-- [ ] **CA-2:** Un usuario sin sesión válida no puede acceder a datos personales; un cliente no puede consultar ni modificar los de otro.
-- [ ] **CA-3:** El catálogo muestra solo elementos activos, permite ver detalles y señala los vinilos sin stock como agotados.
-- [ ] **CA-4:** Un cliente puede crear y consultar sus reservas y cancelar las permitidas; los errores y conflictos se muestran claramente.
+- [x] **CA-1:** Un cliente puede registrarse, iniciar sesión, cerrar sesión, consultar y editar su perfil y cambiar su contraseña.
+- [x] **CA-2:** Un usuario sin sesión válida no puede acceder a datos personales; un cliente no puede consultar ni modificar los de otro.
+- [x] **CA-3:** El catálogo muestra solo elementos activos, permite ver detalles y señala los vinilos sin stock como agotados.
+- [x] **CA-4:** Un cliente puede crear y consultar sus reservas y cancelar las permitidas; los errores y conflictos se muestran claramente.
 - [ ] **CA-5:** La cesta permite añadir y quitar productos y modificar cantidades; impide confirmar cantidades inválidas o sin stock.
 - [ ] **CA-6:** Un pedido de recogida o envío nacional muestra los importes correctos, incluidos 5 EUR por envío nacional.
 - [ ] **CA-7:** Confirmar un pedido válido descuenta stock; cancelarlo lo restituye una sola vez.

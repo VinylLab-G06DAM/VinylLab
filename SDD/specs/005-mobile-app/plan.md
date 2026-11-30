@@ -1,7 +1,7 @@
 # Plan técnico: Aplicación móvil y pedidos
 
 - **Spec:** [spec.md](./spec.md)
-- **Estado:** Planned; aprobado por el usuario.
+- **Estado:** In Progress; aprobado por el usuario. Distribución Android y despliegue pendientes de acuerdo con el equipo.
 
 ## 1. Resumen
 
@@ -12,6 +12,7 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 ## 2. Contexto técnico
 
 - **Cliente:** React Native y Expo; Android como plataforma objetivo.
+- **Proyecto:** `mobile-app/`. Expo SecureStore conserva el JWT en Android, Safe Area Context adapta la interfaz a las barras del sistema y Expo Font carga Archivo, Archivo Black y Space Mono del Figma. Las imágenes se incluyen localmente y la app consulta los datos vigentes en las API.
 - **Backend:** Python, FastAPI y Pydantic; actualmente hay una aplicación por entidad.
 - **Persistencia actual:** JSON. No ofrece por sí solo transacciones seguras entre pedidos y stock.
 - **Tests:** pytest para el backend y pruebas de los flujos principales de la app.
@@ -45,7 +46,7 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 
 ## 6. Archivos afectados previstos
 
-- Nuevo proyecto de app Android en una carpeta a acordar.
+- Proyecto Android en `mobile-app/`.
 - `models/`, `movil/`, `desktop/` y `tests/` según los contratos aprobados.
 - Scripts y documentación de persistencia, OpenAPI y ejecución.
 - Specs existentes afectadas por cambios de comportamiento.
@@ -64,8 +65,18 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 | Cuenta administrativa inicial | Comando local seguro, sin credenciales predeterminadas. |
 | Estado de preparación separado del estado de pago | Elegida por el usuario. |
 | Stripe para el pago online | Elegida a petición del usuario; requiere configuración y credenciales de prueba. |
-| Diseño provisional | Aceptado por el usuario hasta disponer de capturas detalladas. |
+| Diseño provisional | Aceptado por el usuario hasta completar el contraste de la página 2. El [registro visual](./design-review.md) recoge las adaptaciones para la primera entrega. |
 | PostgreSQL para los datos necesarios y las operaciones transaccionales | Elegido por el usuario; diseñar y verificar la migración sin pérdida de datos. |
+
+Para cerrar la [issue #30](https://github.com/VinylLab-G06DAM/VinylLab/issues/30),
+la propuesta para el equipo es validar Android con React Native y Expo en
+un entorno de pruebas, usando las cuatro APIs tras un proxy HTTPS y datos
+ficticios. Desarrollo admite HTTP local; el cliente publicado exige HTTPS
+para los cuatro servicios. El equipo debe confirmar la versión mínima de
+Android que cubrirá, el canal de distribución, la URL de pruebas y quién
+gestiona certificados y secretos. La prueba local de empaquetado puede
+hacerse antes de disponer de ese entorno. La propuesta queda pendiente de
+aprobación del equipo.
 
 ## 8. Riesgos
 

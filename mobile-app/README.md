@@ -1,53 +1,63 @@
 # VinylLab Android
 
-Incluye catálogo, cuenta y reservas. El diseño es provisional; falta
-contrastarlo con capturas detalladas del Figma. Cesta y pedidos aún no están
-disponibles.
-No se deben exponer las APIs ni datos personales a redes no confiables; consulta
-la configuración y las limitaciones de seguridad en `../docs/README.md`.
+Aplicación Android con React Native y Expo. Incluye catálogos, cuenta y
+reservas. Consulta el [registro de diferencias con Figma](../SDD/specs/005-mobile-app/design-review.md)
+y la [configuración de seguridad de las APIs](../docs/README.md).
 
 ## Requisitos
 
-Node.js compatible con Expo, Android Emulator o un dispositivo Android con Expo Go,
-y las dependencias Python del proyecto.
+Node.js compatible con el SDK fijado en `package.json`, Python y un emulador
+o dispositivo Android con una versión de Expo Go compatible con ese SDK.
+El proceso de reservas usa la hora local del servidor. Configúrala en
+`Europe/Madrid` para que coincida con el horario de la aplicación.
 
 ## Ejecutar
 
-En cuatro terminales, desde la raíz del repositorio:
+Prepara el entorno Python desde la raíz del repositorio:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn movil.vinyl_movil_api:app --host 0.0.0.0 --port 8000
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Arranca estas cuatro APIs en terminales separadas. Para un emulador Android en
+el mismo ordenador, usa `127.0.0.1`:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn movil.vinyl_movil_api:app --host 127.0.0.1 --port 8000
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn movil.service_movil_api:app --host 0.0.0.0 --port 8001
+.\.venv\Scripts\python.exe -m uvicorn movil.service_movil_api:app --host 127.0.0.1 --port 8001
 ```
 
 Para usuarios y reservas, configura la **misma** clave JWT privada (mínimo
 32 bytes) en ambas terminales antes de arrancar cada API:
 
 ```powershell
-$env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT"
-.\.venv\Scripts\python.exe -m uvicorn movil.user_movil_api:app --host 0.0.0.0 --port 8002
+$env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT" -MaskInput
+.\.venv\Scripts\python.exe -m uvicorn movil.user_movil_api:app --host 127.0.0.1 --port 8002
 ```
 
 ```powershell
-$env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT"
-.\.venv\Scripts\python.exe -m uvicorn movil.reservation_movil_api:app --host 0.0.0.0 --port 8003
+$env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT" -MaskInput
+.\.venv\Scripts\python.exe -m uvicorn movil.reservation_movil_api:app --host 127.0.0.1 --port 8003
 ```
 
 En otra terminal:
 
 ```powershell
 cd mobile-app
-npm.cmd install
+npm.cmd ci
 npm.cmd start
 ```
 
 Pulsa `a` para abrir el emulador Android, o escanea el QR con Expo Go.
 El valor predeterminado `10.0.2.2` corresponde al ordenador anfitrión desde el
-emulador Android. En un teléfono físico configura ambas direcciones con la IP
-local del ordenador antes de arrancar Expo:
+emulador Android. Para un teléfono físico, cambia los cuatro `--host` a
+`0.0.0.0` en una red de desarrollo confiable. Copia `.env.example` a
+`.env.local` y cambia las cuatro direcciones a la IP local del ordenador,
+o define las variables antes de arrancar Expo:
 
 ```powershell
 $env:EXPO_PUBLIC_VINYL_API_URL = "http://IP_DEL_ORDENADOR:8000"
@@ -57,11 +67,31 @@ $env:EXPO_PUBLIC_RESERVATION_API_URL = "http://IP_DEL_ORDENADOR:8003"
 npm.cmd start
 ```
 
-El teléfono y el ordenador deben tener conectividad entre sí; permite los
-puertos en el firewall si es necesario. `--host 0.0.0.0` expone las APIs a la
-red, por lo que solo debe usarse en una red de desarrollo confiable. En
-despliegue las APIs de datos personales requieren HTTPS. Las variables `EXPO_PUBLIC_*` son
-públicas y no deben contener secretos.
+El teléfono y el ordenador deben estar en la misma red. Si el firewall
+bloquea el acceso, limita la apertura de los puertos a esa red de desarrollo.
+
+Si el emulador no puede acceder a `10.0.2.2`, reenvía los puertos con ADB y
+reinicia Metro con `127.0.0.1` en las cuatro URL:
+
+```powershell
+8000..8003 | ForEach-Object { adb reverse "tcp:$_" "tcp:$_" }
+```
+
+## Despliegue
+
+Define las cuatro URL públicas con HTTPS antes de generar la compilación Android.
+Si el proxy da a cada API un prefijo distinto, inclúyelo en su URL base.
+Expo integra las variables `EXPO_PUBLIC_*` al empaquetar la app, así que
+deben contener solo las direcciones. Guarda `VINYLLAB_JWT_SECRET` en el servidor.
+El cliente exige HTTPS para las cuatro APIs en producción. Con las variables
+de despliegue ya configuradas, puedes comprobar el paquete JavaScript desde
+`mobile-app` con `npx.cmd expo export --platform android`. La exportación
+comprueba el empaquetado. La prueba contra el servidor se hace desde una
+compilación Android conectada al entorno de pruebas del equipo.
+Los catálogos pueden usarse sin cuenta. Perfil y reservas requieren JWT.
+La edición de perfil y las reservas usan la persistencia JSON del prototipo.
+El despliegue con escrituras concurrentes debe validarse con la persistencia
+transaccional definida en la spec antes de abrirlo a clientes reales.
 
 ## Pruebas
 
@@ -69,3 +99,7 @@ públicas y no deben contener secretos.
 npm.cmd test
 npm.cmd run test:ui
 ```
+
+Desde la raíz, ejecuta también `.\.venv\Scripts\python.exe -m pytest -q`.
+Las pruebas de interfaz simulan las APIs y las pruebas de Python comprueban
+sus contratos, el acceso a datos propios y los conflictos de reserva.

@@ -1,3 +1,5 @@
+const { apiUrl, fetchWithTimeout } = require("./apiTransport");
+
 const vinylUrl = process.env.EXPO_PUBLIC_VINYL_API_URL || "http://10.0.2.2:8000";
 const serviceUrl = process.env.EXPO_PUBLIC_SERVICE_API_URL || "http://10.0.2.2:8001";
 
@@ -21,13 +23,7 @@ async function fetchCatalog(kind, id, signal) {
     throw new Error("Catálogo desconocido.");
   }
   const suffix = id == null ? "" : `/${encodeURIComponent(id)}`;
-  let response;
-  try {
-    response = await fetch(`${catalog.baseUrl.replace(/\/+$/, "")}${catalog.path}${suffix}`, { signal });
-  } catch (error) {
-    if (error.name === "AbortError") throw error;
-    throw new Error("No se pudo conectar con la API. Comprueba la conexión y la dirección configurada.");
-  }
+  const response = await fetchWithTimeout(apiUrl(catalog.baseUrl, `${catalog.path}${suffix}`), { signal });
   if (!response.ok) {
     throw new Error(`La API ha respondido con el error ${response.status}.`);
   }

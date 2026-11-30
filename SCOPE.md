@@ -1,7 +1,7 @@
 # VinylLab — Project Scope (Backend, Database & Documentation)
 
 This document defines the **current project scope** for **VinylLab**.  
-At this stage, the scope is strictly limited to the **Database (PostgreSQL)**, the **RESTful API (FastAPI)** serving both the **Mobile** and **Desktop** applications, and **Technical Documentation & API Testing**.
+The baseline scope covers the **Database (PostgreSQL)**, the **RESTful API (FastAPI)** serving both clients, and **Technical Documentation & API Testing**. [Feature 005](SDD/specs/005-mobile-app/spec.md) extends it with an Android client for catalog browsing, account management and personal reservations. The SDD tracks the Android release and the later order and payment work separately.
 
 > **Current Prototype Status:**  
 > [main.py](main.py) and [ddbb.json](ddbb.json) are currently used for initial FastAPI experimentation. The production target database is **PostgreSQL**, and the initial endpoint draft is tracked in [notes.txt](notes.txt).
@@ -15,8 +15,9 @@ At this stage, the scope is strictly limited to the **Database (PostgreSQL)**, t
   - RESTful API built with **FastAPI** covering all required Mobile and Desktop operations.
   - Business validation rules (such as reservation slot control) and standard HTTP/JSON conventions.
   - Technical documentation and an exported API test collection / OpenAPI specification.
+  - Android client for the record and service catalogs, account and personal reservations (feature 005).
 - **Out of Scope (Current Phase):**
-  - Building the Mobile App UI and Desktop Admin Web UI (only the API and database supporting them are in scope).
+  - Building the Desktop Admin Web UI.
 
 ---
 

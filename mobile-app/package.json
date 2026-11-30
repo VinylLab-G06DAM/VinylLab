@@ -10,11 +10,16 @@
     "test:ui": "jest --runInBand"
   },
   "dependencies": {
+    "@expo-google-fonts/archivo": "^0.4.2",
+    "@expo-google-fonts/archivo-black": "^0.4.1",
+    "@expo-google-fonts/space-mono": "^0.4.2",
     "expo": "~58.1.0",
+    "expo-font": "~58.0.12",
     "expo-secure-store": "~58.0.3",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",
@@ -24,6 +29,8 @@
   },
   "jest": {
     "preset": "jest-expo",
-    "testMatch": ["**/tests-ui/**/*.test.js"]
+    "testMatch": [
+      "**/tests-ui/**/*.test.js"
+    ]
   }
 }

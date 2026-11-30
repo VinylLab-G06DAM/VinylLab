@@ -50,9 +50,26 @@ test("errores HTTP y transporte inseguro se muestran sin inventar éxito", async
   const original = global.fetch;
   t.after(() => { global.fetch = original; global.__DEV__ = true; });
   global.fetch = async () => ({ ok: false, status: 409, json: async () => ({ detail: "Slot not available" }) });
-  await assert.rejects(api.createReservation(session, {}), (error) => error.status === 409);
+  await assert.rejects(api.createReservation(session, {}), (error) => error.status === 409 && /ocupada/.test(error.message));
   global.__DEV__ = false;
   await assert.rejects(api.login(user.email, "secret"), /HTTPS/);
+});
+
+test("distingue red, campos inválidos, contraseña incorrecta y sesión caducada", async (t) => {
+  const original = global.fetch;
+  t.after(() => { global.fetch = original; });
+  global.fetch = async () => { throw new TypeError("fetch failed"); };
+  await assert.rejects(api.login(user.email, "secret"), /No se pudo conectar/);
+
+  const respond = (status, detail) => { global.fetch = async () => ({ status, ok: false, json: async () => ({ detail }) }); };
+  respond(422, [{ loc: ["body", "email"] }, { loc: ["body", "password"] }]);
+  await assert.rejects(api.register({}), /correo electrónico, contraseña/);
+  respond(401, "Current password is incorrect");
+  await assert.rejects(api.changePassword(session, {}), (error) =>
+    !error.sessionExpired && /contraseña actual/.test(error.message));
+  respond(401, "Invalid or expired authentication");
+  await assert.rejects(api.getProfile(session), (error) =>
+    error.sessionExpired && /Vuelve a iniciar sesión/.test(error.message));
 });
 
 test("hora de fin respeta duración y rechaza fechas y franjas inválidas", () => {
@@ -61,4 +78,5 @@ test("hora de fin respeta duración y rechaza fechas y franjas inválidas", () =
   assert.throws(() => reservationEnd("2026-02-31", "10:00", 60), /fecha/i);
   assert.throws(() => reservationEnd("2026-12-05", "19:30", 60), /20:00/);
   assert.throws(() => reservationEnd("2026-12-05", "09:59", 60), /10:00/);
+  assert.throws(() => reservationEnd("2026-12-06", "10:00", 60), /domingos/);
 });

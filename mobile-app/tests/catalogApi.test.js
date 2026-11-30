@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+global.__DEV__ = true;
 process.env.EXPO_PUBLIC_VINYL_API_URL = "http://vinyl-api.test";
 process.env.EXPO_PUBLIC_SERVICE_API_URL = "http://service-api.test";
 const { fetchCatalog } = require("../src/catalogApi");
@@ -28,4 +29,12 @@ test("comunica errores de conexión, HTTP y respuestas inesperadas", async (t) =
   await assert.rejects(fetchCatalog("services", null), /respuesta inesperada/);
   global.fetch = async () => ({ ok: true, json: async () => [{ id: 1, name: "Disco" }] });
   await assert.rejects(fetchCatalog("vinyls", null), /respuesta inesperada/);
+});
+
+test("en producción rechaza HTTP antes de enviar una petición de catálogo", async (t) => {
+  const originalFetch = global.fetch;
+  global.__DEV__ = false;
+  global.fetch = () => assert.fail("La petición HTTP no debería salir del cliente");
+  t.after(() => { global.__DEV__ = true; global.fetch = originalFetch; });
+  await assert.rejects(fetchCatalog("vinyls", null), /HTTPS/);
 });
