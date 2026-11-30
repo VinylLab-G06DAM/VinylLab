@@ -15,9 +15,10 @@ API: FastAPI (https://www.geeksforgeeks.org/python/fastapi-tutorial/)
 1.  GET     /services          (solo activos / active only)
 2.  GET     /services/{id}
 
-# RESERVATIONS
-1.  getreservations
-2.  postreservation      (ID)
+# RESERVATIONS  (uvicorn movil.reservation_movil_api:app)
+1.  GET     /getreservations?client_id=N   (solo las del cliente / own reservations)
+2.  POST    /postreservation               (body JSON; siempre PENDING / always PENDING)
+3.  PUT     /putreservation/{id}           (body JSON; solo cancelar / cancel only)
 
 ## DESKTOP
 
@@ -43,12 +44,13 @@ API: FastAPI (https://www.geeksforgeeks.org/python/fastapi-tutorial/)
 4.  PUT     /vinyls/{id}     (body JSON; is_active=false = desactivar / deactivate)
 5.  DELETE  /vinyls/{id}
 
-# RESERVATIONS
-1.  getallreservations
-2.  getreservation      (ID)
-3.  putreservation
-4.  postreservation     (ID)
-5.  deletereservation   (ID)
+# RESERVATIONS  (uvicorn desktop.reservation_desktop_api:app)
+1.  GET     /getreservations?date=AAAA-MM-DD&client_id=N   (filtros opcionales / optional filters)
+2.  GET     /getreservations/{id}
+3.  POST    /postreservation          (body JSON)
+4.  PUT     /putreservation/{id}      (body JSON)
+5.  DELETE  /deletereservation/{id}
+Reglas / rules: L-S 10:00-20:00, sin pasado / no past, duracion = duration_minutes del servicio, sin solapes / no overlaps (409)
 
 Ejecutar la aplicación escribiendo 'uvicorn movil.vinyl_movil_api:app --reload' en la terminal.
 Para usar la api busca 'http://127.0.0.1:8000/' en tu nabegador.
@@ -69,10 +71,10 @@ Para modificar la api escribe 'http://127.0.0.1:8000/docs' en tu nabegador.
 1.  GET     /services          (solo activos / active only)
 2.  GET     /services/{id}
 
-# RESERVATIONS
-1.  getreservations
-2.  postreservation (ID)
-3.  putreservation
+# RESERVATIONS  (uvicorn movil.reservation_movil_api:app)
+1.  GET     /getreservations?client_id=N   (solo las del cliente / own reservations)
+2.  POST    /postreservation               (body JSON; siempre PENDING / always PENDING)
+3.  PUT     /putreservation/{id}           (body JSON; solo cancelar / cancel only)
 
 ## DESKTOP
 
@@ -98,12 +100,13 @@ Para modificar la api escribe 'http://127.0.0.1:8000/docs' en tu nabegador.
 4.  PUT     /vinyls/{id}     (body JSON; is_active=false = desactivar / deactivate)
 5.  DELETE  /vinyls/{id}
 
-# RESERVATIONS
-1.  getallreservations
-2.  getreservation      (ID)
-3.  putreservation
-4.  postreservation     (ID)
-5.  deletereservation   (ID)
+# RESERVATIONS  (uvicorn desktop.reservation_desktop_api:app)
+1.  GET     /getreservations?date=AAAA-MM-DD&client_id=N   (filtros opcionales / optional filters)
+2.  GET     /getreservations/{id}
+3.  POST    /postreservation          (body JSON)
+4.  PUT     /putreservation/{id}      (body JSON)
+5.  DELETE  /deletereservation/{id}
+Reglas / rules: L-S 10:00-20:00, sin pasado / no past, duracion = duration_minutes del servicio, sin solapes / no overlaps (409)
 
 Execute the app by writing 'uvicorn main:app --reload' on the terminal.
 To use the api search for 'http://127.0.0.1:8000' in your browser.

@@ -1,12 +1,12 @@
 {
   "info": {
-    "name": "VinylLab ? 001 Users & Clients",
+    "name": "VinylLab · 001 Users & Clients",
     "description": "SDD spec 001-users-clients. Start the APIs first:\n- Mobile: uvicorn movil.user_movil_api:app --port 8000\n- Desktop: uvicorn desktop.client_desktop_api:app --port 8001\nSeed users (sql/dml/01_users.sql, ddbb/users_ddbb.json) use password123.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Mobile ? Users",
+      "name": "Mobile · Users",
       "item": [
         {
           "name": "Health",
@@ -91,7 +91,7 @@
           ]
         },
         {
-          "name": "Register duplicate email ? 409 (CA-2)",
+          "name": "Register duplicate email → 409 (CA-2)",
           "request": {
             "method": "POST",
             "header": [
@@ -180,7 +180,7 @@
           ]
         },
         {
-          "name": "Login wrong password ? 401 (CA-3)",
+          "name": "Login wrong password → 401 (CA-3)",
           "request": {
             "method": "POST",
             "header": [
@@ -255,7 +255,7 @@
           ]
         },
         {
-          "name": "Get unknown user ? 404 (CA-4)",
+          "name": "Get unknown user → 404 (CA-4)",
           "request": {
             "method": "GET",
             "header": [],
@@ -330,7 +330,7 @@
           ]
         },
         {
-          "name": "Update profile with taken email ? 409 (CA-5)",
+          "name": "Update profile with taken email → 409 (CA-5)",
           "request": {
             "method": "PUT",
             "header": [
@@ -372,7 +372,7 @@
           ]
         },
         {
-          "name": "Change password wrong current ? 401 (CA-6)",
+          "name": "Change password wrong current → 401 (CA-6)",
           "request": {
             "method": "PUT",
             "header": [
@@ -460,7 +460,7 @@
       ]
     },
     {
-      "name": "Desktop ? Clients",
+      "name": "Desktop · Clients",
       "item": [
         {
           "name": "Health",
@@ -576,7 +576,7 @@
           ]
         },
         {
-          "name": "Create client duplicate email ? 409",
+          "name": "Create client duplicate email → 409",
           "request": {
             "method": "POST",
             "header": [
@@ -730,7 +730,7 @@
           ]
         },
         {
-          "name": "Get deleted client ? 404 (CA-7)",
+          "name": "Get deleted client → 404 (CA-7)",
           "request": {
             "method": "GET",
             "header": [],
@@ -758,7 +758,7 @@
           ]
         },
         {
-          "name": "Update unknown client ? 404 (CA-7)",
+          "name": "Update unknown client → 404 (CA-7)",
           "request": {
             "method": "PUT",
             "header": [
@@ -800,7 +800,7 @@
           ]
         },
         {
-          "name": "Delete unknown client ? 404 (CA-7)",
+          "name": "Delete unknown client → 404 (CA-7)",
           "request": {
             "method": "DELETE",
             "header": [],

@@ -1,12 +1,12 @@
 {
   "info": {
-    "name": "VinylLab ? 002 Vinyl Catalog",
+    "name": "VinylLab · 002 Vinyl Catalog",
     "description": "SDD spec 002-vinyl-catalog. Start the APIs first:\n- Mobile: uvicorn movil.vinyl_movil_api:app --port 8000\n- Desktop: uvicorn desktop.vinyl_desktop_api:app --port 8001\nThe desktop folder creates and then deletes its own vinyls.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Mobile ? Vinyls",
+      "name": "Mobile · Vinyls",
       "item": [
         {
           "name": "Health",
@@ -92,7 +92,7 @@
           ]
         },
         {
-          "name": "Get inactive vinyl 4 ? 404",
+          "name": "Get inactive vinyl 4 → 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -120,7 +120,7 @@
           ]
         },
         {
-          "name": "Get unknown vinyl ? 404 (CA-2)",
+          "name": "Get unknown vinyl → 404 (CA-2)",
           "request": {
             "method": "GET",
             "header": [],
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "name": "Desktop ? Vinyls",
+      "name": "Desktop · Vinyls",
       "item": [
         {
           "name": "Health",
@@ -293,7 +293,7 @@
           ]
         },
         {
-          "name": "Create with negative price ? 422 (CA-4)",
+          "name": "Create with negative price → 422 (CA-4)",
           "request": {
             "method": "POST",
             "header": [
@@ -334,7 +334,7 @@
           ]
         },
         {
-          "name": "Create with empty name ? 422 (CA-4)",
+          "name": "Create with empty name → 422 (CA-4)",
           "request": {
             "method": "POST",
             "header": [
@@ -375,7 +375,7 @@
           ]
         },
         {
-          "name": "Create with invalid cover_url ? 422 (CA-8)",
+          "name": "Create with invalid cover_url → 422 (CA-8)",
           "request": {
             "method": "POST",
             "header": [
@@ -416,7 +416,7 @@
           ]
         },
         {
-          "name": "Create with negative stock ? 422 (CA-8)",
+          "name": "Create with negative stock → 422 (CA-8)",
           "request": {
             "method": "POST",
             "header": [
@@ -527,7 +527,7 @@
           ]
         },
         {
-          "name": "Mobile: deactivated vinyl ? 404 (CA-6)",
+          "name": "Mobile: deactivated vinyl → 404 (CA-6)",
           "request": {
             "method": "GET",
             "header": [],
@@ -555,7 +555,7 @@
           ]
         },
         {
-          "name": "Update unknown vinyl ? 404 (CA-5)",
+          "name": "Update unknown vinyl → 404 (CA-5)",
           "request": {
             "method": "PUT",
             "header": [
@@ -653,7 +653,7 @@
           ]
         },
         {
-          "name": "Get deleted vinyl ? 404",
+          "name": "Get deleted vinyl → 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -681,7 +681,7 @@
           ]
         },
         {
-          "name": "Delete unknown vinyl ? 404 (CA-5)",
+          "name": "Delete unknown vinyl → 404 (CA-5)",
           "request": {
             "method": "DELETE",
             "header": [],
