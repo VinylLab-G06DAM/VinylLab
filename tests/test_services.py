@@ -53,8 +53,8 @@ def movil():
 
 
 @pytest.fixture
-def desktop():
-    return TestClient(desktop_app)
+def desktop(admin_headers):
+    return TestClient(desktop_app, headers=admin_headers)
 
 
 def ids(response):
@@ -185,8 +185,8 @@ def booking(service_id, client_id=1):
 
 
 @pytest.fixture
-def reservations_desktop():
-    return TestClient(desktop_reservations_app)
+def reservations_desktop(admin_headers):
+    return TestClient(desktop_reservations_app, headers=admin_headers)
 
 
 def test_booking_inactive_service_returns_400(reservations_desktop, alice):

@@ -62,7 +62,7 @@ Autenticación: cabecera `Authorization: Bearer <token>` mediante una dependenci
 | Misma entidad para usuario y cliente | Evita duplicar datos |
 | JWT HS256 con PyJWT | Login sin estado para la app móvil (RF-7); librería ligera |
 | Borrar cliente cancela sus reservas activas | Libera las franjas y conserva el historial (RN-4) |
-| Desktop sin autenticación en esta fase | Roles de administrador fuera de alcance |
+| Desktop con JWT de administrador | Ampliación aprobada en la spec 005; la sesión de cliente no sirve para administración |
 
 ## 8. Migración a PostgreSQL (borrador)
 ```sql

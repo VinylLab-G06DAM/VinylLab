@@ -20,7 +20,7 @@ Para regenerarlas tras cambiar endpoints:
 python -c "import json; from movil.user_movil_api import app; open('docs/openapi/movil_users.openapi.json','w',encoding='utf-8').write(json.dumps(app.openapi(), indent=2, ensure_ascii=False) + '\n')"
 ```
 
-Las APIs móviles de usuarios y reservas requieren la misma clave
+Las APIs móviles de usuarios y reservas y las cuatro APIs desktop requieren la misma clave
 `VINYLLAB_JWT_SECRET` (mínimo 32 bytes) en su entorno al arrancar. El login
 devuelve un Bearer JWT válido 60 minutos; cambiar la contraseña invalida los
 tokens anteriores. Las rutas de perfil y reservas exigen ese token.
@@ -33,9 +33,28 @@ $env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT"
 
 No incluyas la clave en el código ni la compartas.
 
-**Seguridad pendiente:** las APIs desktop aún no requieren autenticación. No
-expongas estas APIs ni datos personales a redes no confiables o producción hasta
-implementar y comprobar la protección administrativa.
+Las APIs desktop también requieren una cuenta administrativa. Define
+`VINYLLAB_ADMIN_FILE` con la ruta absoluta de un archivo **fuera del proyecto**
+y dentro de un directorio con permisos restringidos a la cuenta que ejecuta el
+servidor. Créalo una sola vez en una terminal local:
+
+```powershell
+$env:VINYLLAB_ADMIN_FILE = Read-Host "Ruta absoluta del archivo de administrador"
+.\.venv\Scripts\python.exe -m models.admin_auth
+```
+
+El comando pide usuario y contraseña sin pasar esta última por argumentos; no
+sobrescribe un archivo existente. Configura la misma ruta y clave JWT en cada
+proceso desktop. En Windows, comprueba los permisos del directorio y del
+archivo mediante sus propiedades de seguridad; el modo de creación no garantiza
+por sí solo una ACL privada. Guarda las credenciales fuera del repositorio.
+`POST /admin/login` devuelve el token administrativo, que debe enviarse como
+`Authorization: Bearer ...` a las rutas desktop. Un token de cliente no sirve.
+Al sustituir las credenciales se invalidan los tokens administrativos anteriores.
+
+El login no incluye limitación de intentos. No expongas directamente las APIs
+a Internet: para un despliegue real se necesitan HTTPS, control de acceso de
+red, limitación de intentos y una solución transaccional para los datos.
 
 ## Postman (`postman/`)
 Una colección por spec. Cada petición incluye tests de código de estado. Cada colección necesita sus dos APIs (móvil en el puerto 8000 y desktop en el 8001):
@@ -54,6 +73,11 @@ de colección homónima. No guardes ni compartas el token en el repositorio.
 La colección de reservas calcula las fechas al ejecutarse (un lunes con al menos
 dos semanas de antelación) y borra al final las reservas que crea. Ejecuta la
 carpeta *Mobile* antes que *Desktop*.
+
+Cada carpeta *Desktop* inicia sesión antes de las demás peticiones. Define
+`admin_username` y `admin_password` en un entorno local de Postman; no exportes
+ni subas esos valores o los tokens. Las colecciones usan `admin_access_token`
+para las peticiones desktop.
 
 Importa la colección en Postman (variables `movil_url` y `desktop_url` ya configuradas) o ejecútala con Newman:
 

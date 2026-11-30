@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -10,12 +10,18 @@ import {
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import * as SecureStore from "expo-secure-store";
+import AccountScreen from "./src/AccountScreen";
+import ReservationScreen from "./src/ReservationScreen";
 import { fetchCatalog } from "./src/catalogApi";
 
 const tabs = [
   { key: "vinyls", label: "DISCOS" },
   { key: "services", label: "SERVICIOS" },
+  { key: "reservations", label: "RESERVAS" },
+  { key: "account", label: "CUENTA" },
 ];
+const SESSION_KEY = "vinyllab_session";
 
 function price(value) {
   return `${Number(value).toFixed(2).replace(".", ",")} €`;
@@ -61,8 +67,48 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ loading: true, data: null, error: null });
+  const [session, setSession] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [storageError, setStorageError] = useState("");
+  const [bookingService, setBookingService] = useState(null);
+  const sessionRef = useRef(null);
+  const storageQueue = useRef(Promise.resolve());
 
   useEffect(() => {
+    let active = true;
+    SecureStore.getItemAsync(SESSION_KEY).then((value) => {
+      if (!active || !value) return;
+      const restored = JSON.parse(value);
+      if (!restored || typeof restored.token !== "string" || !restored.token ||
+          !restored.user || !Number.isInteger(restored.user.id) ||
+          typeof restored.user.name !== "string" || typeof restored.user.email !== "string") {
+        throw new Error("Sesión guardada inválida");
+      }
+      sessionRef.current = restored;
+      setSession(restored);
+    }).catch(() => {
+      if (active) setStorageError("No se pudo recuperar la sesión segura. Inicia sesión de nuevo.");
+    }).finally(() => {
+      if (active) setSessionLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  function persistSession(next, expectedToken) {
+    const operation = storageQueue.current.then(async () => {
+      if (expectedToken && sessionRef.current?.token !== expectedToken) return;
+      if (next) await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(next));
+      else await SecureStore.deleteItemAsync(SESSION_KEY);
+      sessionRef.current = next;
+      setSession(next);
+      setStorageError("");
+    });
+    storageQueue.current = operation.catch(() => {});
+    return operation;
+  }
+
+  useEffect(() => {
+    if (kind !== "vinyls" && kind !== "services") return;
     const controller = new AbortController();
     setState({ loading: true, data: null, error: null });
     fetchCatalog(kind, selectedId, controller.signal)
@@ -92,7 +138,17 @@ export default function App() {
         </View>
         <Text style={styles.headerMark}>VL / 01</Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {sessionLoading && <View style={styles.message}><ActivityIndicator color="#c92a2a" /><Text style={styles.muted}>Cargando sesión...</Text></View>}
+        {storageError ? <Text style={styles.errorTitle} accessibilityRole="alert">{storageError}</Text> : null}
+        {!sessionLoading && kind === "account" && (
+          <AccountScreen key={session?.token || "guest"} session={session} onSaveSession={persistSession} onLogout={(expected) => persistSession(null, expected)} />
+        )}
+        {!sessionLoading && kind === "reservations" && (
+          <ReservationScreen key={session?.token || "guest"} session={session} selectedServiceId={bookingService} onOpenAccount={() => selectTab("account")} />
+        )}
+        {(kind === "vinyls" || kind === "services") && (
+        <>
         {selectedId !== null ? (
           <Pressable onPress={() => setSelectedId(null)} accessibilityRole="button">
             <Text style={styles.back}>← VOLVER A {title}</Text>
@@ -132,7 +188,15 @@ export default function App() {
             {kind === "vinyls" && state.data.stock <= 0 && <Text style={styles.soldOut}>AGOTADO</Text>}
             {kind === "services" && <Text style={styles.detailSubtitle}>Duración: {state.data.duration_minutes} min</Text>}
             {state.data.description ? <Text style={styles.description}>{state.data.description}</Text> : null}
+            {kind === "services" && (
+              <Pressable onPress={() => { setBookingService(state.data.id); selectTab("reservations"); }}
+                style={styles.retry} accessibilityRole="button">
+                <Text style={styles.retryText}>RESERVAR SERVICIO</Text>
+              </Pressable>
+            )}
           </View>
+        )}
+        </>
         )}
       </ScrollView>
       <View style={styles.navigation}>

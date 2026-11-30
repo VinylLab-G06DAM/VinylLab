@@ -1,7 +1,9 @@
 from datetime import date
 
-from fastapi import FastAPI, Query
+from fastapi import APIRouter, Depends, FastAPI, Query
 
+from desktop.admin_api import router as admin_router
+from models.admin_auth import require_admin, require_admin_configuration
 from models.reservation import (
     Reservation,
     deleteReservation,
@@ -11,7 +13,9 @@ from models.reservation import (
     updateReservation,
 )
 
-app = FastAPI(title="VinylLab Desktop - Reservations API")
+app = FastAPI(title="VinylLab Desktop - Reservations API", lifespan=require_admin_configuration)
+router = APIRouter(dependencies=[Depends(require_admin)])
+app.include_router(admin_router)
 
 NOT_FOUND = {404: {"description": "Reservation, client or service not found"}}
 WRITE_ERRORS = {
@@ -22,13 +26,13 @@ WRITE_ERRORS = {
 
 
 #TEST
-@app.get("/")
+@router.get("/")
 def introduction() -> dict:
     return {"message": "VinylLab Desktop - Reservations API"}
 
 
 #GET
-@app.get("/getreservations")
+@router.get("/getreservations")
 def getAll(
     reservation_date: date | None = Query(default=None, alias="date"),
     client_id: int | None = None,
@@ -37,25 +41,28 @@ def getAll(
     return filterReservations(reservation_date, client_id)
 
 
-@app.get("/getreservations/{id}", responses=NOT_FOUND)
+@router.get("/getreservations/{id}", responses=NOT_FOUND)
 def getOne(id: int) -> Reservation:
     return getReservation(id)
 
 
 #POST
-@app.post("/postreservation", status_code=201, responses=WRITE_ERRORS)
+@router.post("/postreservation", status_code=201, responses=WRITE_ERRORS)
 def postReservation(r: Reservation) -> Reservation:
     return insertReservation(r)
 
 
 #PUT
-@app.put("/putreservation/{id}", responses=WRITE_ERRORS)
+@router.put("/putreservation/{id}", responses=WRITE_ERRORS)
 def putReservation(id: int, r: Reservation) -> Reservation:
     return updateReservation(id, r)
 
 
 #DELETE
-@app.delete("/deletereservation/{id}", responses=NOT_FOUND)
+@router.delete("/deletereservation/{id}", responses=NOT_FOUND)
 def removeReservation(id: int) -> dict:
     deleteReservation(id)
     return {"message": "Reservation deleted"}
+
+
+app.include_router(router)

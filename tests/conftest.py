@@ -1,10 +1,12 @@
 from datetime import datetime
+import json
 
 import pytest
 from fastapi.testclient import TestClient
 
 import models.reservation as reservation_model
 import models.user as user_model
+from models.admin_auth import create_admin_token, hash_admin_password, read_admin
 from desktop.client_desktop_api import app as desktop_app
 from movil.user_movil_api import app as movil_app
 
@@ -22,6 +24,24 @@ def frozen_now(monkeypatch):
 @pytest.fixture(autouse=True)
 def jwt_secret(monkeypatch):
     monkeypatch.setenv("VINYLLAB_JWT_SECRET", "test-only-signing-key-not-for-production")
+
+
+@pytest.fixture(scope="session")
+def admin_hash():
+    return hash_admin_password("test-only-admin-password")
+
+
+@pytest.fixture(autouse=True)
+def admin_credentials(tmp_path, monkeypatch, admin_hash):
+    path = tmp_path / "admin.json"
+    path.write_text(json.dumps({"username": "test-admin", "password_hash": admin_hash}), encoding="utf-8")
+    monkeypatch.setenv("VINYLLAB_ADMIN_FILE", str(path))
+    return path
+
+
+@pytest.fixture
+def admin_headers():
+    return {"Authorization": f"Bearer {create_admin_token(read_admin())}"}
 
 
 @pytest.fixture(autouse=True)
@@ -63,5 +83,5 @@ def authenticated_movil(movil, alice):
 
 
 @pytest.fixture
-def desktop():
-    return TestClient(desktop_app)
+def desktop(admin_headers):
+    return TestClient(desktop_app, headers=admin_headers)

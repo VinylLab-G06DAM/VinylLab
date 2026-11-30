@@ -41,7 +41,7 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 - Implementar JWT según la spec 001 y ampliar la autorización a reservas y pedidos.
 - Guardar la sesión en almacenamiento seguro del dispositivo; usar transporte seguro en despliegue.
 - Stripe debe confirmar pagos mediante notificaciones autenticadas y verificables; no confiar en el resultado comunicado solo por el cliente. La caducidad, los reintentos y los reembolsos deben ser duraderos e idempotentes.
-- Crear la cuenta administrativa mediante un comando local sin credenciales predeterminadas; documentar la configuración y las adaptaciones necesarias para los clientes desktop.
+- Crear la cuenta administrativa mediante un comando local sin credenciales predeterminadas. Las cuatro APIs desktop comparten el archivo de credenciales protegido y la clave JWT; documentar la configuración y las adaptaciones necesarias para sus clientes.
 
 ## 6. Archivos afectados previstos
 
@@ -69,7 +69,7 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 
 ## 8. Riesgos
 
-- Las APIs existentes no protegen actualmente el perfil ni las reservas con JWT; los endpoints desktop tampoco tienen autenticación.
+- El login administrativo necesita HTTPS, control de acceso de red y limitación de intentos en despliegue; no se debe exponer directamente a Internet.
 - Las operaciones sobre JSON compartido pueden perder actualizaciones concurrentes; no habilitar ventas reales sin una solución transaccional verificada.
 - La captura disponible es una vista general de baja resolución; hacen falta vistas detalladas para verificar fidelidad.
 - La integración de pagos y su entorno de pruebas dependen del proveedor elegido.

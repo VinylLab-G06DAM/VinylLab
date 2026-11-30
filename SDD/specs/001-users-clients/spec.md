@@ -59,7 +59,7 @@ Los clientes de VinylLab necesitan una cuenta para reservar servicios desde la a
 ## 8. Fuera de alcance
 - Recuperación de contraseña por email, OAuth, roles avanzados.
 - Refresh tokens y revocación de tokens.
-- Autenticación de los endpoints de administración (desktop) en esta fase.
+- La autenticación de administración se amplía en [005-mobile-app](../005-mobile-app/spec.md).
 
 ## 9. Preguntas abiertas
 - [x] RF-7 → JWT en el login y endpoints móviles de usuario protegidos.

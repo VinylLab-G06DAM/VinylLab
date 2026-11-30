@@ -490,10 +490,67 @@
       "name": "Desktop · Clients",
       "item": [
         {
+          "name": "Administrator login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{desktop_url}}/admin/login",
+              "host": [
+                "{{desktop_url}}"
+              ],
+              "path": [
+                "admin",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"admin_access_token\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"admin_access_token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Health",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/",
               "host": [
@@ -518,7 +575,12 @@
           "name": "List clients (CA-7)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/clients",
               "host": [
@@ -554,6 +616,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -610,6 +676,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -647,7 +717,12 @@
           "name": "Get client (CA-7)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/clients/{{client_id}}",
               "host": [
@@ -684,6 +759,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -727,7 +806,12 @@
           "name": "Delete client (CA-7)",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/clients/{{client_id}}",
               "host": [
@@ -760,7 +844,12 @@
           "name": "Get deleted client → 404 (CA-7)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/clients/{{client_id}}",
               "host": [
@@ -792,6 +881,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
               }
             ],
             "url": {
@@ -830,7 +923,12 @@
           "name": "Delete unknown client → 404 (CA-7)",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{desktop_url}}/clients/999999",
               "host": [
@@ -880,6 +978,10 @@
     },
     {
       "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "admin_access_token",
       "value": ""
     }
   ]

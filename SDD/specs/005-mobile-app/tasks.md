@@ -20,7 +20,7 @@
 ## Fase 3 — Backend y persistencia
 
 - [x] T020 Implementar JWT y proteger perfiles según la spec 001.
-- [ ] T021 Proteger reservas y datos compartidos frente a acceso no autorizado.
+- [x] T021 Proteger reservas y datos compartidos frente a acceso no autorizado mediante JWT móvil y administrador.
 - [ ] T022 Implementar persistencia transaccional y contratos de pedidos y stock.
 - [ ] T023 Integrar pago en tienda y la pasarela online elegida, con verificación e idempotencia.
 - [ ] T024 Documentar los contratos, migración y configuración necesarios.

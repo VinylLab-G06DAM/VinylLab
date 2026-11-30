@@ -56,8 +56,8 @@ def data_files(tmp_path, monkeypatch, users_db):
 
 
 @pytest.fixture
-def desktop():
-    return TestClient(desktop_app)
+def desktop(admin_headers):
+    return TestClient(desktop_app, headers=admin_headers)
 
 
 @pytest.fixture
