@@ -1,68 +1,89 @@
-from pydantic import BaseModel;
-
 import json;
-
+from datetime import date;
 from pathlib import Path;
 
+from fastapi import HTTPException;
+from pydantic import BaseModel, ConfigDict, Field, field_validator;
+
 VINYL_DDBB_PATH = Path(__file__).resolve().parent.parent / "ddbb" / "vinyls_ddbb.json";
+VINYLS_KEY = "vinyls";
+FIRST_LP_YEAR = 1948;
 
-class Vinyl(BaseModel):
-    id:     int;
-    name:   str;
-    author: str;
-    price:  float;
+class VinylCreate(BaseModel):
+    """Vinyl payload for create/update (the ID is always assigned by the system)."""
 
-def readVinyls() -> list:
+    model_config = ConfigDict(str_strip_whitespace=True);
+
+    name:         str = Field(..., min_length=1);
+    author:       str = Field(..., min_length=1);
+    price:        float = Field(..., ge=0);
+    is_active:    bool = True;
+    genre:        str | None = Field(default=None, max_length=100);
+    release_year: int | None = Field(default=None, ge=FIRST_LP_YEAR);
+    cover_url:    str | None = Field(default=None, pattern=r"^https?://");
+    stock:        int = Field(default=0, ge=0);
+    description:  str | None = Field(default=None, max_length=2000);
+    label:        str | None = Field(default=None, max_length=100);
+
+    @field_validator("release_year")
+    @classmethod
+    def releaseYearNotInFuture(cls, value: int | None) -> int | None:
+        if value is not None and value > date.today().year:
+            raise ValueError("release_year cannot be in the future");
+        return value;
+
+class Vinyl(VinylCreate):
+    id: int;
+
+def readVinyls() -> list[Vinyl]:
+    if not VINYL_DDBB_PATH.exists():
+        return [];
+
     raw = VINYL_DDBB_PATH.read_text(encoding="utf-8").strip();
-    data = json.loads(raw) if raw else {"vinyls": []};
-            
-    return [Vinyl.model_validate(item) for item in data["vinyls"]];
+    if not raw:
+        return [];
 
-def insertVinyl(v: Vinyl) -> None:
-    raw = VINYL_DDBB_PATH.read_text(encoding="utf-8").strip();
-    data = json.loads(raw) if raw else {"vinyls": []};
-    data.setdefault("vinyls", []).append(v.model_dump());
+    return [Vinyl.model_validate(item) for item in json.loads(raw).get(VINYLS_KEY, [])];
 
-    VINYL_DDBB_PATH.write_text(json.dumps(data, indent=4), encoding="utf-8");
+def saveVinyls(vinyls: list[Vinyl]) -> None:
+    VINYL_DDBB_PATH.parent.mkdir(parents=True, exist_ok=True);
+    data = {VINYLS_KEY: [v.model_dump() for v in vinyls]};
+    VINYL_DDBB_PATH.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding="utf-8");
 
-def updateVinyl(id: int, v: Vinyl) -> None:
-    raw = VINYL_DDBB_PATH.read_text(encoding="utf-8").strip();
-
-    if not raw or raw == '{}':
-        raise ValueError("No DDBB found");
-
-    data = json.loads(raw);
-
-    vinyls = data["vinyls"];
-
-    matches = [i for i, item in enumerate(vinyls) if item["id"] == id];
+def findIndex(vinyls: list[Vinyl], id: int) -> int:
+    matches = [i for i, v in enumerate(vinyls) if v.id == id];
 
     if not matches:
-        raise ValueError(f"No vinyl with id {id}");
+        raise HTTPException(status_code=404, detail="Vinyl not found");
 
     if len(matches) > 1:
-        raise ValueError(f"Multiple vinyls have id {id}");
+        raise HTTPException(status_code=500, detail=f"Multiple vinyls have id {id}");
 
-    vinyls[matches[0]] = v.model_dump();
-    VINYL_DDBB_PATH.write_text(json.dumps(data, indent=4), encoding="utf-8");
+    return matches[0];
 
-def deleteVinyl(id: int) -> None:
-    raw = VINYL_DDBB_PATH.read_text(encoding="utf-8").strip();
-    
-    if not raw or raw == '{}':
-        raise ValueError("No DDBB found");
-    
-    data = json.loads(raw);
+def getVinyl(id: int) -> Vinyl:
+    vinyls = readVinyls();
+    return vinyls[findIndex(vinyls, id)];
 
-    vinyls = data["vinyls"];
-    
-    matches = [i for i, item in enumerate(vinyls) if item["id"] == id];
-    
-    if not matches:
-        raise ValueError(f"No vinyl with id {id}");
-    
-    if len(matches) > 1:
-        raise ValueError(f"Multiple vinyls have id {id}");
+def insertVinyl(data: VinylCreate) -> Vinyl:
+    vinyls = readVinyls();
+    vinyl = Vinyl(id=max((v.id for v in vinyls), default=0) + 1, **data.model_dump());
 
-    del vinyls[matches[0]];
-    VINYL_DDBB_PATH.write_text(json.dumps(data, indent=4), encoding="utf-8");
+    vinyls.append(vinyl);
+    saveVinyls(vinyls);
+    return vinyl;
+
+def updateVinyl(id: int, data: VinylCreate) -> Vinyl:
+    vinyls = readVinyls();
+    index = findIndex(vinyls, id);
+
+    vinyls[index] = Vinyl(id=id, **data.model_dump());
+    saveVinyls(vinyls);
+    return vinyls[index];
+
+def deleteVinyl(id: int) -> Vinyl:
+    vinyls = readVinyls();
+    deleted = vinyls.pop(findIndex(vinyls, id));
+
+    saveVinyls(vinyls);
+    return deleted;
