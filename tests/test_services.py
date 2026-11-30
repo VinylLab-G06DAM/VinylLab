@@ -190,7 +190,10 @@ def reservations_desktop():
 
 
 def test_booking_inactive_service_returns_400(reservations_desktop, alice):
+    from models.auth import create_access_token
+
     movil_reservations = TestClient(movil_reservations_app)
+    movil_reservations.headers["Authorization"] = f"Bearer {create_access_token(alice)}"
 
     assert reservations_desktop.post("/postreservation", json=booking(2, alice.id)).status_code == 400
     assert movil_reservations.post("/postreservation", json=booking(2, alice.id)).status_code == 400

@@ -20,6 +20,11 @@ def frozen_now(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def jwt_secret(monkeypatch):
+    monkeypatch.setenv("VINYLLAB_JWT_SECRET", "test-only-signing-key-not-for-production")
+
+
+@pytest.fixture(autouse=True)
 def users_db(tmp_path, monkeypatch):
     """Redirect the users JSON DB to a temp file and make sure ddbb/ is never touched."""
     real_path = user_model.USERS_DDBB_PATH
@@ -48,6 +53,13 @@ def bob():
 @pytest.fixture
 def movil():
     return TestClient(movil_app)
+
+
+@pytest.fixture
+def authenticated_movil(movil, alice):
+    from models.auth import create_access_token
+    movil.headers["Authorization"] = f"Bearer {create_access_token(alice)}"
+    return movil
 
 
 @pytest.fixture

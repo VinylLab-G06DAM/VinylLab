@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 import models.reservation as reservation_model
 import models.service as service_model
 import models.user as user_model
+from models.auth import create_access_token
 from desktop.reservation_desktop_api import app as desktop_app
 from movil.reservation_movil_api import app as movil_app
 from tests.conftest import PASSWORD
@@ -61,7 +62,9 @@ def desktop():
 
 @pytest.fixture
 def movil():
-    return TestClient(movil_app)
+    client = TestClient(movil_app)
+    client.headers["Authorization"] = f"Bearer {create_access_token(user_model.get_user_or_404(1))}"
+    return client
 
 
 def booking(start="14:00:00", end="15:00:00", day=FRIDAY, client_id=1, service_id=1, **extra):
@@ -141,7 +144,24 @@ def test_desktop_filters_by_date_and_client(desktop, query, expected):
 
 
 def test_mobile_lists_only_own_reservations(movil):
+    movil.headers["Authorization"] = f"Bearer {create_access_token(user_model.get_user_or_404(2))}"
     assert ids(movil.get("/getreservations?client_id=2")) == [2, 3]
+
+
+def test_mobile_cannot_access_another_clients_reservations(movil):
+    assert movil.get("/getreservations?client_id=2").status_code == 403
+    assert movil.post("/postreservation", json=booking(client_id=2)).status_code == 403
+    other = row(2, 2, 2, FRIDAY, "11:30:00", "13:00:00", "CANCELLED")
+    assert movil.put("/putreservation/2", json={**other, "client_id": 1}).status_code == 403
+    assert movil.get("/getreservations?client_id=1", headers={"Authorization": "Bearer invalid"}).status_code == 401
+
+
+def test_mobile_can_only_cancel_own_reservation(movil):
+    current = row(1, 1, 1, FRIDAY, "10:00:00", "11:00:00", "CONFIRMED")
+    assert movil.put("/putreservation/1", json={**current, "notes": "changed"}).status_code == 400
+    result = movil.put("/putreservation/1", json={**current, "status": "CANCELLED"})
+    assert result.status_code == 200
+    assert result.json()["status"] == "CANCELLED"
 
 
 # --- CA-6: update without self-conflict -----------------------------------

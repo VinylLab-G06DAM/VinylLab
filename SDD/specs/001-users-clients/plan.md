@@ -10,7 +10,7 @@ Modelos y lógica en `models/user.py` (hash PBKDF2, unicidad de email, CRUD sobr
 ## 2. Contexto técnico
 - FastAPI + Pydantic v2 · persistencia `ddbb/users_ddbb.json` · hash `hashlib.pbkdf2_hmac`.
 - JWT con **PyJWT** (`HS256`), nueva dependencia en `requirements.txt` (justificada por RF-7, principio IX).
-- Clave de firma en la variable de entorno `VINYLLAB_JWT_SECRET` (nunca en el código; `.env` ya está en `.gitignore`). Caducidad: 60 minutos.
+- Clave de firma de al menos 32 bytes en `VINYLLAB_JWT_SECRET` (nunca en el código; `.env` ya está en `.gitignore`). Caducidad: 60 minutos.
 
 ## 3. Constitution Check
 - [x] II. Lógica en `models/user.py`; la cancelación de reservas vive en `models/reservation.py`
@@ -30,16 +30,16 @@ class UserProfileUpdate:       name?, email?, phone?, avatar?
 class LoginResponse(BaseModel): access_token: str, token_type: str = "bearer", expires_in: int, user: UserPublic
 ```
 
-Payload del JWT: `{"sub": "<user_id>", "exp": <timestamp>}`.
+Payload del JWT: `sub`, `role`, `iat`, `exp` y una versión derivada mediante HMAC de las credenciales para invalidar tokens tras cambiar la contraseña o reutilizar un ID.
 
 ## 5. Contrato de API
 | Cliente | Método | Ruta | Auth | Body | Respuesta | Errores |
 |---------|--------|------|------|------|-----------|---------|
 | Móvil | POST | `/users/register` | — | UserRegister | 201 UserPublic | 409, 422 |
 | Móvil | POST | `/users/login` | — | UserLogin | 200 LoginResponse | 401 |
-| Móvil | GET | `/users/{user_id}` | Bearer | — | 200 UserPublic | 401, 403, 404 |
-| Móvil | PUT | `/users/{user_id}` | Bearer | UserProfileUpdate | 200 UserPublic | 401, 403, 404, 409 |
-| Móvil | PUT | `/users/{user_id}/password` | Bearer | {current, new} | 200 | 401, 403, 404 |
+| Móvil | GET | `/users/{user_id}` | Bearer | — | 200 UserPublic | 401, 403 |
+| Móvil | PUT | `/users/{user_id}` | Bearer | UserProfileUpdate | 200 UserPublic | 401, 403, 409 |
+| Móvil | PUT | `/users/{user_id}/password` | Bearer | {current, new} | 200 | 401, 403 |
 | Desktop | GET | `/clients` | — | — | 200 list[UserPublic] | — |
 | Desktop | GET | `/clients/{client_id}` | — | — | 200 UserPublic | 404 |
 | Desktop | POST | `/clients` | — | UserRegister | 201 UserPublic | 409 |

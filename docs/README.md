@@ -20,6 +20,23 @@ Para regenerarlas tras cambiar endpoints:
 python -c "import json; from movil.user_movil_api import app; open('docs/openapi/movil_users.openapi.json','w',encoding='utf-8').write(json.dumps(app.openapi(), indent=2, ensure_ascii=False) + '\n')"
 ```
 
+Las APIs móviles de usuarios y reservas requieren la misma clave
+`VINYLLAB_JWT_SECRET` (mínimo 32 bytes) en su entorno al arrancar. El login
+devuelve un Bearer JWT válido 60 minutos; cambiar la contraseña invalida los
+tokens anteriores. Las rutas de perfil y reservas exigen ese token.
+En PowerShell, configura una clave aleatoria y privada en cada terminal antes
+de arrancar cada API; debe ser la misma para ambas:
+
+```powershell
+$env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT"
+```
+
+No incluyas la clave en el código ni la compartas.
+
+**Seguridad pendiente:** las APIs desktop aún no requieren autenticación. No
+expongas estas APIs ni datos personales a redes no confiables o producción hasta
+implementar y comprobar la protección administrativa.
+
 ## Postman (`postman/`)
 Una colección por spec. Cada petición incluye tests de código de estado. Cada colección necesita sus dos APIs (móvil en el puerto 8000 y desktop en el 8001):
 
@@ -30,7 +47,13 @@ Una colección por spec. Cada petición incluye tests de código de estado. Cada
 | `postman/003_services.postman_collection.json` | `003-services` | `uvicorn movil.service_movil_api:app --port 8000` y `uvicorn desktop.service_desktop_api:app --port 8001` |
 | `postman/004_reservations.postman_collection.json` | `004-reservations` | `uvicorn movil.reservation_movil_api:app --port 8000` y `uvicorn desktop.reservation_desktop_api:app --port 8001` |
 
-La colección de reservas calcula las fechas al ejecutarse (un lunes con al menos dos semanas de antelación) y borra al final las reservas que crea. Ejecuta la carpeta *Mobile* antes que *Desktop*.
+La colección de usuarios obtiene el token en la petición de login. Para la
+colección de reservas, inicia también la API de usuarios con la misma clave,
+inicia sesión con el cliente de ID 1 y coloca su `access_token` en la variable
+de colección homónima. No guardes ni compartas el token en el repositorio.
+La colección de reservas calcula las fechas al ejecutarse (un lunes con al menos
+dos semanas de antelación) y borra al final las reservas que crea. Ejecuta la
+carpeta *Mobile* antes que *Desktop*.
 
 Importa la colección en Postman (variables `movil_url` y `desktop_url` ya configuradas) o ejecútala con Newman:
 
@@ -38,7 +61,7 @@ Importa la colección en Postman (variables `movil_url` y `desktop_url` ya confi
 npx newman run docs/postman/002_vinyl_catalog.postman_collection.json
 ```
 
-> Las colecciones **escriben** en `ddbb/` (la de usuarios crea un usuario de prueba; las de vinilos, servicios y reservas crean y borran sus propios registros, pero reescriben el JSON). Restaura los datos con `git checkout -- ddbb/`.
+> Las colecciones **escriben** en `ddbb/`. Utiliza una copia aislada de los datos para probarlas; no restaures archivos sin preservar antes los cambios que quieras conservar.
 
 Usuarios de ejemplo: `ana@vinyllab.com`, `carlos@vinyllab.com` y `lucia@vinyllab.com`, contraseña `password123`.
 

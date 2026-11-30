@@ -36,6 +36,7 @@ Los clientes reservan servicios en franjas horarias y el administrador gestiona 
   - **Reservas ya pasadas:** desktop puede seguir editándolas o cancelándolas sin cambiar su fecha ni su hora, por ejemplo para marcarlas como `COMPLETED`.
   - Incumplir cualquiera de estas reglas → `400`.
 - **RN-8:** La duración de la reserva (`ends_at - starts_at`) DEBE ser exactamente la `duration_minutes` del servicio (RF-4 de 003); si no → `400`.
+- **RN-9:** Las operaciones móviles requieren un JWT de cliente válido y solo permiten acceder a reservas propias. La edición móvil únicamente permite cancelar; no puede cambiar la franja, el cliente, el servicio ni las notas.
 
 ## 5. Entidades clave
 | Entidad | Atributos | Notas |

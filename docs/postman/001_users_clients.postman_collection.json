@@ -173,7 +173,8 @@
                   "    const text = pm.response.text();",
                   "    pm.expect(text).to.not.include(\"password_hash\");",
                   "    pm.expect(text).to.not.include(\"\\\"password\\\"\");",
-                  "});"
+                  "});",
+                  "pm.collectionVariables.set(\"access_token\", pm.response.json().access_token);"
                 ]
               }
             }
@@ -225,7 +226,12 @@
           "name": "Get user (CA-4)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{movil_url}}/users/{{user_id}}",
               "host": [
@@ -255,10 +261,15 @@
           ]
         },
         {
-          "name": "Get unknown user → 404 (CA-4)",
+          "name": "Get another user: 403",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{movil_url}}/users/999999",
               "host": [
@@ -276,7 +287,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -290,6 +301,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -337,6 +352,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -379,6 +398,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -422,6 +445,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
               }
             ],
             "url": {
@@ -849,6 +876,10 @@
     },
     {
       "key": "client_id",
+      "value": ""
+    },
+    {
+      "key": "access_token",
       "value": ""
     }
   ]
