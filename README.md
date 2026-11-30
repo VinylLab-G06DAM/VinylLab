@@ -75,7 +75,17 @@ Then open in your browser:
 - API root: http://127.0.0.1:8000/
 - Interactive API docs (Swagger UI): http://127.0.0.1:8000/docs
 
-### 6. Deactivate the Virtual Environment
+### 6. Run the Tests
+
+From the project root, with the virtual environment activated:
+
+```bash
+python -m pytest
+```
+
+Tests use a temporary JSON file, so the data in `ddbb/` is never modified.
+
+### 7. Deactivate the Virtual Environment
 
 When you finish working on the project, exit the virtual environment by running:
 
