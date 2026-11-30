@@ -38,6 +38,11 @@ def saveReservations(reservations: list[Reservation]) -> None:
     RESERVATIONS_PATH.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def serviceHasReservations(service_id: int) -> bool:
+    """True if any reservation, in any status, references the service (RN-4 of spec 003)."""
+    return any(r.service_id == service_id for r in readReservations())
+
+
 def findIndex(reservations: list[Reservation], id: int) -> int:
     for i, reservation in enumerate(reservations):
         if reservation.id == id:
