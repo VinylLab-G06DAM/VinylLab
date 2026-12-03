@@ -1,0 +1,39 @@
+#root {
+  min-height: 100vh;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 64px 32px;
+}
+
+h1 {
+  margin: 0;
+  color: #a9232b;
+  font-size: 3rem;
+}
+
+p {
+  font-size: 1.1rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+nav button {
+  padding: 12px 20px;
+  color: white;
+  background: #202020;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+nav button:hover {
+  background: #a9232b;
+}
