@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import styles from "./formStyles";
 import { changePassword, getProfile, login, register, updateProfile } from "./personalApi";
-import { color, font, PageHeading, styles as layout, Tabs } from "./design";
+import { color, font, LoadingStatus, PageHeading, styles as layout, Tabs } from "./design";
 
 function Field({ label, value, onChangeText, secure = false, keyboardType = "default", autoComplete }) {
   const [visible, setVisible] = useState(false);
@@ -150,6 +150,7 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
           {mode === "register" && (
             <Pressable onPress={() => setAcceptedTerms((accepted) => !accepted)}
               accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }}
+              accessibilityLabel="Acepto la política de privacidad y los términos del servicio"
               style={local.acceptance}>
               <View style={[local.checkbox, acceptedTerms && local.checkboxChecked]}>
                 {acceptedTerms && <Text style={local.checkmark}>✓</Text>}
@@ -157,9 +158,9 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
               <Text style={local.acceptanceText}>Acepto la política de privacidad y los términos del servicio.</Text>
             </Pressable>
           )}
-          {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+          {error ? <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text> : null}
           {message ? <Text style={styles.success} accessibilityLiveRegion="polite">{message}</Text> : null}
-          {busy && <ActivityIndicator color={color.red} />}
+          {busy && <LoadingStatus message={mode === "login" ? "Iniciando sesión" : "Creando cuenta"} />}
           <Button title={mode === "login" ? "INICIAR SESIÓN" : "CREAR CUENTA"} onPress={submitCredentials} busy={busy} />
           {onExplore && <Button title="EXPLORAR SIN CUENTA" secondary onPress={onExplore} busy={busy} />}
         </View>
@@ -171,7 +172,7 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
     <>
       <PageHeading title="PERFIL" />
       <View style={layout.inset}>
-        {profileLoading && <ActivityIndicator color={color.red} accessibilityLabel="Cargando perfil" />}
+        {profileLoading && <LoadingStatus message="Cargando perfil" />}
         {profileReady && <>
           <View style={local.identity} accessible accessibilityLabel={`${name}, ${email}`}>
             <View style={local.avatar}>
@@ -207,9 +208,9 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
         {!profileLoading && !profileReady && <Button title="Volver a cargar el perfil" secondary busy={busy}
           onPress={() => setAttempt((value) => value + 1)} />}
         <Button title="Cerrar sesión" secondary busy={busy} onPress={() => run(() => onLogout(session.token))} />
-        {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+        {error ? <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text> : null}
         {message ? <Text style={styles.success} accessibilityLiveRegion="polite">{message}</Text> : null}
-        {busy && <ActivityIndicator color={color.red} />}
+        {busy && <LoadingStatus message="Procesando cambios de la cuenta" />}
       </View>
     </>
   );

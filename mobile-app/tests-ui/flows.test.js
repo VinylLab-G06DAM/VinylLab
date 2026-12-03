@@ -35,13 +35,16 @@ test("registro y login guardan la sesión devuelta por la API", async () => {
   login.mockResolvedValue(session);
   await render(<AccountScreen session={null} onSaveSession={save} onLogout={jest.fn()} />);
   await fireEvent.press(screen.getByRole("tab", { name: "Crear una cuenta" }));
+  expect(screen.getByRole("tab", { name: "Crear una cuenta" }).props.accessibilityState).toEqual({ selected: true });
   await fireEvent.changeText(screen.getByLabelText("Nombre"), "Ana");
   await fireEvent.changeText(screen.getByLabelText("Correo electrónico"), "ana@example.com");
   await fireEvent.changeText(screen.getByLabelText("Contraseña"), "test-password");
   await fireEvent.press(screen.getByText("CREAR CUENTA"));
   await screen.findByText("Acepta la política de privacidad y los términos para crear la cuenta.");
   expect(register).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole("checkbox"));
+  const acceptance = screen.getByRole("checkbox", { name: "Acepto la política de privacidad y los términos del servicio" });
+  await fireEvent.press(acceptance);
+  expect(acceptance.props.accessibilityState).toEqual({ checked: true });
   await fireEvent.press(screen.getByText("CREAR CUENTA"));
   await waitFor(() => expect(register).toHaveBeenCalledWith({
     name: "Ana", email: "ana@example.com", password: "test-password", phone: null,
@@ -67,22 +70,47 @@ test("muestra un conflicto, permite reservar otra hora y cancelar desde la lista
   await fireEvent.changeText(screen.getByLabelText("Hora de inicio"), "11:00");
   await fireEvent.press(screen.getByText("REVISAR RESERVA"));
   await fireEvent.press(screen.getByText("CONFIRMAR RESERVA"));
-  await screen.findByText("La franja ya está ocupada. Elige otra hora.");
+  const conflict = await screen.findByText("La franja ya está ocupada. Elige otra hora.");
+  expect(conflict.props.accessibilityRole).toBe("alert");
+  expect(conflict.props.accessibilityLiveRegion).toBe("assertive");
   await fireEvent.press(screen.getByText("CAMBIAR HORA"));
   await fireEvent.changeText(screen.getByLabelText("Hora de inicio"), "10:00");
   await fireEvent.press(screen.getByText("REVISAR RESERVA"));
   await fireEvent.press(screen.getByText("CONFIRMAR RESERVA"));
-  await screen.findByText("Reserva creada. Estado: pendiente.");
+  const created = await screen.findByText("Reserva creada. Estado: pendiente.");
+  expect(created.props.accessibilityLiveRegion).toBe("polite");
   expect(createReservation).toHaveBeenLastCalledWith(session, {
     service_id: 2, reservation_date: booking.reservation_date, starts_at: "10:00:00", ends_at: "11:00:00",
   });
   await fireEvent.press(await screen.findByRole("button", { name: "Cancelar reserva de Limpieza" }));
-  await act(() => alert.mock.calls[0][2][1].onPress());
+  expect(alert.mock.calls[0][2][0].onPress).toEqual(expect.any(Function));
+  expect(alert.mock.calls[0][3]).toMatchObject({ cancelable: true, onDismiss: expect.any(Function) });
+  await act(() => alert.mock.calls[0][2][0].onPress());
+  await fireEvent.press(screen.getByRole("button", { name: "Cancelar reserva de Limpieza" }));
+  await act(() => alert.mock.calls[1][2][1].onPress());
   expect(cancelReservation).toHaveBeenCalledWith(session, booking);
   await screen.findByText("No tienes reservas próximas.");
+  expect((await screen.findByText("Reserva cancelada.")).props.accessibilityLiveRegion).toBe("polite");
   await fireEvent.press(screen.getByRole("tab", { name: "HISTORIAL" }));
   await screen.findByText(/Cancelada/);
   expect(getProfile).not.toHaveBeenCalled();
+});
+
+test("expone el estado de carga de reservas como anuncio ocupado", async () => {
+  const session = { token: "test-token", user: { id: 1 } };
+  let resolveReservations;
+  let resolveServices;
+  listReservations.mockReturnValue(new Promise((resolve) => { resolveReservations = resolve; }));
+  fetchCatalog.mockReturnValue(new Promise((resolve) => { resolveServices = resolve; }));
+  await render(<ReservationScreen session={session} onOpenAccount={jest.fn()} />);
+  const loading = screen.getByLabelText("Cargando reservas");
+  expect(loading.props.accessibilityLiveRegion).toBe("polite");
+  expect(loading.props.accessibilityState).toEqual({ busy: true });
+  await act(async () => {
+    resolveReservations([]);
+    resolveServices(services);
+  });
+  await screen.findByText("No tienes reservas próximas.");
 });
 
 test("consulta y guarda el perfil, y pide volver a entrar si la sesión caduca", async () => {

@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 export const color = {
   paper: "#f1ede4", ink: "#111111", muted: "#6b6760", border: "#cfc9bc",
@@ -53,6 +53,16 @@ export function PageHeading({ title, description, variant }) {
   );
 }
 
+export function LoadingStatus({ message }) {
+  return (
+    <View accessible accessibilityLabel={message} accessibilityLiveRegion="polite"
+      accessibilityState={{ busy: true }} style={styles.loadingStatus}>
+      <ActivityIndicator color={color.red} accessible={false} importantForAccessibility="no" />
+      <Text style={styles.description}>{message}</Text>
+    </View>
+  );
+}
+
 export function Tabs({ items, selected, onSelect, navigation = false }) {
   return (
     <View style={navigation ? styles.navigation : styles.tabs}>
@@ -82,6 +92,7 @@ export const styles = StyleSheet.create({
   pageTitle: { color: color.ink, fontFamily: font.display, fontSize: 34, paddingTop: 4 },
   darkTitle: { color: color.paper, fontSize: 42, lineHeight: 44, marginVertical: 8 },
   description: { color: color.muted, fontFamily: font.body, fontSize: 15, lineHeight: 22 },
+  loadingStatus: { alignItems: "center", paddingVertical: 20, gap: 8 },
   navigation: { flexDirection: "row", backgroundColor: color.paper, borderTopWidth: 1, borderColor: color.ink },
   tabs: { flexDirection: "row", marginTop: 6, marginBottom: 18 },
   tab: { flex: 1, justifyContent: "center" },

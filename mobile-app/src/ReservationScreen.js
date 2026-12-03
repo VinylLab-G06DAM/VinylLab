@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Alert, findNodeHandle, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { fetchCatalog } from "./catalogApi";
 import { cancelReservation, createReservation, listReservations } from "./personalApi";
 import { reservationEnd, shopDateAndTime } from "./bookingTime";
-import { color, font, PageHeading, styles as layout, Tabs } from "./design";
+import { color, font, LoadingStatus, PageHeading, styles as layout, Tabs } from "./design";
 import styles from "./formStyles";
 
 const statusNames = { PENDING: "Pendiente", CONFIRMED: "Confirmada", CANCELLED: "Cancelada", COMPLETED: "Completada" };
@@ -28,9 +28,9 @@ function validateDate(date) {
   if (date < shopDateAndTime().slice(0, 10)) throw new Error("Elige una fecha futura.");
 }
 
-function Action({ title, onPress, disabled = false, secondary = false, label }) {
+function Action({ title, onPress, disabled = false, secondary = false, label, controlRef }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
+    <Pressable ref={controlRef} onPress={onPress} disabled={disabled} accessibilityRole="button"
       accessibilityLabel={label} accessibilityState={{ disabled }}
       style={[secondary ? styles.secondary : styles.button, disabled && styles.disabled]}>
       <Text style={secondary ? styles.secondaryText : styles.buttonText}>{title}</Text>
@@ -38,7 +38,7 @@ function Action({ title, onPress, disabled = false, secondary = false, label }) 
   );
 }
 
-function ReservationCard({ item, service, busy, onCancel }) {
+function ReservationCard({ item, service, busy, onCancel, cancelControlRef }) {
   const date = new Date(`${item.reservation_date}T00:00:00Z`);
   const name = service?.name || `Servicio #${item.service_id}`;
   return (
@@ -51,7 +51,7 @@ function ReservationCard({ item, service, busy, onCancel }) {
         <Text style={styles.rowTitle}>{name}</Text>
         <Text style={layout.caption}>{item.starts_at.slice(0, 5)}–{item.ends_at.slice(0, 5)} · {statusNames[item.status]}</Text>
         {active(item) && <Action title="Cancelar reserva" label={`Cancelar reserva de ${name}`}
-          secondary disabled={busy} onPress={() => onCancel(item)} />}
+          controlRef={cancelControlRef} secondary disabled={busy} onPress={() => onCancel(item)} />}
       </View>
     </View>
   );
@@ -83,6 +83,23 @@ export default function ReservationScreen({ session, selectedServiceId, onOpenAc
   const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
   const writing = useRef(false);
+  const cancelControls = useRef(new Map());
+  const newReservationControl = useRef(null);
+  const focusTimer = useRef(null);
+
+  useEffect(() => () => {
+    if (focusTimer.current) clearTimeout(focusTimer.current);
+  }, []);
+
+  function focusAfterDialog(resolveControl) {
+    if (focusTimer.current) clearTimeout(focusTimer.current);
+    focusTimer.current = setTimeout(() => {
+      const control = resolveControl();
+      const reactTag = control ? findNodeHandle(control) : null;
+      if (reactTag) AccessibilityInfo.setAccessibilityFocus(reactTag);
+      focusTimer.current = null;
+    }, 300);
+  }
 
   async function reportFailure(failure, showError) {
     if (failure.sessionExpired) {
@@ -199,14 +216,16 @@ export default function ReservationScreen({ session, selectedServiceId, onOpenAc
   }
 
   function confirmCancel(item) {
+    const restoreCancelControl = () => focusAfterDialog(() => cancelControls.current.get(item.id));
     Alert.alert("Cancelar reserva", "¿Quieres cancelar esta reserva?", [
-      { text: "Volver", style: "cancel" },
+      { text: "Volver", style: "cancel", onPress: restoreCancelControl },
       { text: "Cancelar reserva", style: "destructive", onPress: () => write(async () => {
         await cancelReservation(session, item);
         setMessage("Reserva cancelada.");
         setAttempt((value) => value + 1);
+        focusAfterDialog(() => newReservationControl.current);
       }) },
-    ]);
+    ], { cancelable: true, onDismiss: restoreCancelControl });
   }
 
   if (!session) {
@@ -248,10 +267,10 @@ export default function ReservationScreen({ session, selectedServiceId, onOpenAc
           : <Tabs items={sections} selected={section} onSelect={(next) => {
             if (!busy) { setSection(next); setActionError(""); }
           }} />}
-        {loading && <ActivityIndicator color={color.red} accessibilityLabel={creating ? "Cargando servicios" : "Cargando reservas"} />}
+        {loading && <LoadingStatus message={creating ? "Cargando servicios" : "Cargando reservas"} />}
         {!!error && (
           <>
-            <Text style={styles.error} accessibilityRole="alert">{error}</Text>
+            <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>
             <Action title="Volver a cargar" onPress={() => setAttempt((value) => value + 1)} secondary disabled={busy || loading} />
           </>
         )}
@@ -310,16 +329,19 @@ export default function ReservationScreen({ session, selectedServiceId, onOpenAc
             </Text>}
             {!loading && !error && items.map((item) => (
               <ReservationCard key={item.id} item={item} service={services.find(({ id }) => id === item.service_id)}
-                busy={busy} onCancel={confirmCancel} />
+                busy={busy} onCancel={confirmCancel} cancelControlRef={(control) => {
+                  if (control) cancelControls.current.set(item.id, control);
+                  else cancelControls.current.delete(item.id);
+                }} />
             ))}
             <Action title="NUEVA RESERVA" onPress={() => {
               setSection("new"); setBookingStep(serviceId == null ? "service" : "date"); setMessage(""); setActionError("");
-            }} disabled={busy} />
+            }} disabled={busy} controlRef={newReservationControl} />
           </>
         )}
-        {!!actionError && <Text style={styles.error} accessibilityRole="alert">{actionError}</Text>}
+        {!!actionError && <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{actionError}</Text>}
         {!!message && <Text style={styles.success} accessibilityLiveRegion="polite">{message}</Text>}
-        {busy && <ActivityIndicator color={color.red} accessibilityLabel="Guardando reserva" />}
+        {busy && <LoadingStatus message="Procesando reserva" />}
       </View>
     </>
   );
