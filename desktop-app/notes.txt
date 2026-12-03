@@ -1,0 +1,14 @@
+Start
+
+Write 'cd .\VinylLab\desktop-app' in the terminal.
+write 'npm.cmd run dev' in the terminal.
+
+File structure
+
+src:
+    App.css     -> css of the app html.
+    App.tsx     -> html of the app.
+    Index.css   -> css of the general app.
+
+electron:
+    preload     -> APIs.

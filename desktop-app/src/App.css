@@ -37,3 +37,29 @@ nav button {
 nav button:hover {
   background: #a9232b;
 }
+
+nav button.active {
+  background: #a9232b;
+}
+
+.vinyl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.vinyl-card {
+  padding: 20px;
+  background: white;
+  border: 1px solid #d5cec2;
+}
+
+.vinyl-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+
+.vinyl-card p {
+  margin: 6px 0;
+}
