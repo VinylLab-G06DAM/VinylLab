@@ -1,0 +1,86 @@
+# Plan técnico: Aplicación móvil y pedidos
+
+- **Spec:** [spec.md](./spec.md)
+- **Estado:** In Progress; aprobado por el usuario. Distribución Android y despliegue pendientes de acuerdo con el equipo.
+
+## 1. Resumen
+
+Crear una aplicación Android con React Native y Expo que consuma las APIs
+existentes, ampliando el backend para autenticación, autorización y pedidos.
+El diseño y las decisiones de compra se validarán antes de implementar.
+
+## 2. Contexto técnico
+
+- **Cliente:** React Native y Expo; Android como plataforma objetivo.
+- **Proyecto:** `mobile-app/`. Expo SecureStore conserva el JWT en Android, Safe Area Context adapta la interfaz a las barras del sistema y Expo Font carga Archivo, Archivo Black y Space Mono del Figma. Las imágenes se incluyen localmente y la app consulta los datos vigentes en las API.
+- **Backend:** Python, FastAPI y Pydantic; actualmente hay una aplicación por entidad.
+- **Persistencia actual:** JSON. No ofrece por sí solo transacciones seguras entre pedidos y stock.
+- **Tests:** pytest para el backend y pruebas de los flujos principales de la app.
+- **Despliegue:** configurar las direcciones de API para emulador, dispositivo y entorno de despliegue; no usar `localhost` del dispositivo como si fuera el ordenador.
+
+## 3. Constitution Check
+
+- [ ] I. Spec y cambios de comportamiento aprobados antes de implementar.
+- [ ] II–IV. Lógica de negocio compartida y acceso a datos fuera de los routers.
+- [ ] V. Contratos y errores HTTP/JSON documentados.
+- [ ] VI. Autenticación y autorización de extremo a extremo; sin exponer contraseñas, tokens ni datos de pago.
+- [ ] VII. Preservar las reglas de reservas.
+- [ ] VIII. Asociar pruebas verificables a todos los criterios.
+- [ ] IX. Justificar las dependencias de cliente, autenticación, persistencia y pago.
+
+## 4. Modelo y consistencia
+
+- Incorporar pedidos, líneas y estados independientes de preparación y pago, con precios calculados por el servidor.
+- Confirmar, descontar y restituir stock de forma atómica e idempotente, incluso con procesos concurrentes y reintentos.
+- La persistencia JSON actual no garantiza esa atomicidad; usar PostgreSQL para los datos y operaciones que deban compartir transacciones. Diseñar una migración explícita que preserve los datos existentes y no active ventas hasta verificarse.
+- Proteger perfiles, reservas y pedidos usando la identidad autenticada. Revisar también el acceso a los mismos datos a través de desktop.
+
+## 5. Contratos e integración
+
+- Reutilizar los contratos actuales de usuarios, vinilos, servicios y reservas cuando sean seguros.
+- Definir contratos versionados o documentados para cambios incompatibles, pedidos, pagos y notificaciones de la pasarela después de resolver las preguntas abiertas.
+- Implementar JWT según la spec 001 y ampliar la autorización a reservas y pedidos.
+- Guardar la sesión en almacenamiento seguro del dispositivo; usar transporte seguro en despliegue.
+- Stripe debe confirmar pagos mediante notificaciones autenticadas y verificables; no confiar en el resultado comunicado solo por el cliente. La caducidad, los reintentos y los reembolsos deben ser duraderos e idempotentes.
+- Crear la cuenta administrativa mediante un comando local sin credenciales predeterminadas. Las cuatro APIs desktop comparten el archivo de credenciales protegido y la clave JWT; documentar la configuración y las adaptaciones necesarias para sus clientes.
+
+## 6. Archivos afectados previstos
+
+- Proyecto Android en `mobile-app/`.
+- `models/`, `movil/`, `desktop/` y `tests/` según los contratos aprobados.
+- Scripts y documentación de persistencia, OpenAPI y ejecución.
+- Specs existentes afectadas por cambios de comportamiento.
+
+## 7. Decisiones y alternativas
+
+| Decisión | Estado |
+|----------|--------|
+| Android con React Native y Expo | Elegida por el usuario. |
+| Recogida con pago en tienda u online; envío solo con pago online | Elegida por el usuario. |
+| Envío a España de 5 EUR | Elegida por el usuario. |
+| Descuento de stock al confirmar y devolución al cancelar | Elegida por el usuario. |
+| Stock pendiente de pago durante 60 minutos; reembolso de pagos posteriores a la caducidad | Elegida por el usuario. |
+| Cancelación antes de la entrega con tramitación de reembolso online | Elegida por el usuario. |
+| Administrador con contraseña y JWT | Elegida por el usuario; los clientes desktop deberán adaptarse. |
+| Cuenta administrativa inicial | Comando local seguro, sin credenciales predeterminadas. |
+| Estado de preparación separado del estado de pago | Elegida por el usuario. |
+| Stripe para el pago online | Elegida a petición del usuario; requiere configuración y credenciales de prueba. |
+| Diseño provisional | Aceptado por el usuario hasta completar el contraste de la página 2. El [registro visual](./design-review.md) recoge las adaptaciones para la primera entrega. |
+| PostgreSQL para los datos necesarios y las operaciones transaccionales | Elegido por el usuario; diseñar y verificar la migración sin pérdida de datos. |
+
+Para cerrar la [issue #30](https://github.com/VinylLab-G06DAM/VinylLab/issues/30),
+la propuesta para el equipo es validar Android con React Native y Expo en
+un entorno de pruebas, usando las cuatro APIs tras un proxy HTTPS y datos
+ficticios. Desarrollo admite HTTP local; el cliente publicado exige HTTPS
+para los cuatro servicios. El equipo debe confirmar la versión mínima de
+Android que cubrirá, el canal de distribución, la URL de pruebas y quién
+gestiona certificados y secretos. La prueba local de empaquetado puede
+hacerse antes de disponer de ese entorno. La propuesta queda pendiente de
+aprobación del equipo.
+
+## 8. Riesgos
+
+- El login administrativo necesita HTTPS, control de acceso de red y limitación de intentos en despliegue; no se debe exponer directamente a Internet.
+- Las operaciones sobre JSON compartido pueden perder actualizaciones concurrentes; no habilitar ventas reales sin una solución transaccional verificada.
+- La captura disponible es una vista general de baja resolución; hacen falta vistas detalladas para verificar fidelidad.
+- La integración de pagos y su entorno de pruebas dependen del proveedor elegido.

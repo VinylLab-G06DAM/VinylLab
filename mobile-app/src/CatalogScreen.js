@@ -1,0 +1,215 @@
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { fetchCatalog } from "./catalogApi";
+import { cleaningArtwork, color, font, Icon, PageHeading, styles as layout } from "./design";
+import form from "./formStyles";
+
+const formatPrice = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
+
+function VinylArtwork({ url, style }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={[styles.cover, style]}>
+      {url && !failed
+        ? <Image source={{ uri: url }} style={styles.coverImage} onError={() => setFailed(true)} accessible={false} />
+        : <Icon name="vinyls" />}
+    </View>
+  );
+}
+
+function CatalogCard({ item, vinyl, singleColumn, onPress }) {
+  const metadata = vinyl ? item.author : `${item.duration_minutes} min`;
+  const price = formatPrice.format(item.price);
+  const soldOut = vinyl && item.stock <= 0;
+  const label = [`Ver ${item.name}`, metadata, price, soldOut && "agotado"].filter(Boolean).join(", ");
+  return (
+    <Pressable onPress={onPress} style={[styles.card, vinyl && styles.gridCard, vinyl && singleColumn && styles.singleColumn]} accessibilityRole="button"
+      accessibilityLabel={label}>
+      {vinyl && <VinylArtwork key={item.cover_url} url={item.cover_url} style={styles.gridCover} />}
+      <View style={styles.cardCopy}>
+        <Text style={styles.cardTitle}>{item.name}</Text>
+        <Text style={layout.caption}>{metadata}</Text>
+        <Text style={styles.price}>{price}</Text>
+        {soldOut && <Text style={styles.soldOut}>AGOTADO</Text>}
+      </View>
+      {!vinyl && <Icon name="arrow" />}
+    </Pressable>
+  );
+}
+
+function Fact({ label, value }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={layout.caption}>{label}</Text>
+      <Text style={styles.cardTitle}>{value}</Text>
+    </View>
+  );
+}
+
+function CatalogDetail({ item, vinyl, onReserve }) {
+  if (!vinyl) {
+    return (
+      <View style={layout.inset}>
+        {/limpieza/i.test(item.name) && (
+          <View style={styles.serviceArtwork}>
+            <Image source={cleaningArtwork} resizeMode="contain" style={styles.coverImage} accessible={false} />
+          </View>
+        )}
+        <Text accessibilityRole="header" style={styles.serviceTitle}>{item.name}</Text>
+        {!!item.description && <Text style={layout.description}>{item.description}</Text>}
+        <View style={styles.facts}>
+          <Fact label="DURACIÓN" value={`${item.duration_minutes} min`} />
+          <Fact label="PRECIO ORIENTATIVO" value={formatPrice.format(item.price)} />
+        </View>
+        <Pressable onPress={() => onReserve(item.id)} style={form.button} accessibilityRole="button">
+          <Text style={form.buttonText}>ELEGIR DÍA Y HORA</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  const facts = [
+    ["AÑO", item.release_year], ["SELLO", item.label], ["GÉNERO", item.genre],
+  ].filter(([, value]) => value != null && value !== "");
+  return (
+    <>
+      <View style={styles.vinylHero}>
+        <VinylArtwork key={item.cover_url} url={item.cover_url} />
+        <View style={styles.vinylCopy}>
+          <Text accessibilityRole="header" style={styles.vinylTitle}>{item.name}</Text>
+          <Text style={[layout.description, layout.onInk]}>{item.author}</Text>
+          <Text style={styles.vinylPrice}>{formatPrice.format(item.price)}</Text>
+        </View>
+      </View>
+      <View style={layout.inset}>
+        <View style={styles.facts}>
+          {facts.map(([label, value]) => <Fact key={label} label={label} value={value} />)}
+        </View>
+        {item.description ? <View style={styles.note}><Text style={layout.description}>{item.description}</Text></View> : null}
+        <Text style={item.stock <= 0 ? styles.soldOut : styles.stock}>
+          {item.stock <= 0 ? "AGOTADO" : `${item.stock} ${item.stock === 1 ? "ejemplar disponible" : "ejemplares disponibles"}`}
+        </Text>
+      </View>
+    </>
+  );
+}
+
+function VinylResults({ items, query, onQuery, genre, onGenre, onSelect }) {
+  const { fontScale, width } = useWindowDimensions();
+  const genres = [...new Set(items.map((item) => item.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  const filter = query.trim().toLocaleLowerCase("es");
+  const activeGenre = genres.includes(genre) ? genre : "";
+  const matching = items.filter((item) => (!activeGenre || item.genre === activeGenre) &&
+    `${item.name} ${item.author}`.toLocaleLowerCase("es").includes(filter));
+  return (
+    <>
+      <TextInput value={query} onChangeText={onQuery} accessibilityLabel="Buscar por disco o artista"
+        placeholder="Buscar por disco o artista" placeholderTextColor={color.muted}
+        style={[form.input, styles.search]} returnKeyType="search" />
+      {!!genres.length && (
+        <View style={styles.filters}>
+          {["", ...genres].map((value) => (
+            <Pressable key={value} onPress={() => onGenre(value)} accessibilityRole="button"
+              accessibilityState={{ selected: activeGenre === value }}
+              style={[styles.filter, activeGenre === value && styles.filterSelected]}>
+              <Text style={layout.caption}>{value || "Todos"}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <Text accessibilityLiveRegion="polite" style={[layout.caption, styles.count]}>
+        {matching.length === 0 ? "No encontramos discos con esos filtros." :
+          `${matching.length} ${matching.length === 1 ? "disco" : "discos"}`}
+      </Text>
+      <View style={styles.grid}>
+        {matching.map((item) => <CatalogCard key={item.id} item={item} vinyl
+          singleColumn={fontScale > 1.35 || width < 330} onPress={() => onSelect(item.id)} />)}
+      </View>
+    </>
+  );
+}
+
+export default function CatalogScreen({ kind, selectedId, onSelect, onReserve }) {
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
+  const [genre, setGenre] = useState("");
+  const vinyl = kind === "vinyls";
+  const detail = selectedId !== null;
+  const key = `${kind}:${selectedId}:${attempt}`;
+  const current = result?.key === key ? result : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchCatalog(kind, selectedId, controller.signal).then((data) => {
+      if (!controller.signal.aborted) setResult({ key, data });
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setResult({ key, error: failure.message });
+    });
+    return () => controller.abort();
+  }, [kind, selectedId, key]);
+
+  return (
+    <>
+      {detail ? (
+        <Pressable accessibilityRole="button" onPress={() => onSelect(null)} style={styles.back}>
+          <Text style={layout.caption}>← {vinyl ? "VOLVER A DISCOS" : "VOLVER A SERVICIOS"}</Text>
+        </Pressable>
+      ) : <PageHeading title={vinyl ? "DISCOS" : "SERVICIOS"} />}
+      {!current && (
+        <View style={styles.state} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={color.red} />
+          <Text style={layout.description}>Cargando {detail ? "ficha" : "catálogo"}…</Text>
+        </View>
+      )}
+      {current?.error && (
+        <View style={[layout.inset, styles.state]}>
+          <Text style={form.error} accessibilityRole="alert">{current.error}</Text>
+          <Pressable onPress={() => setAttempt((value) => value + 1)} style={form.button} accessibilityRole="button">
+            <Text style={form.buttonText}>VOLVER A INTENTAR</Text>
+          </Pressable>
+        </View>
+      )}
+      {current?.data && (detail
+        ? <CatalogDetail item={current.data} vinyl={vinyl} onReserve={onReserve} />
+        : (
+          <View style={layout.inset}>
+            {!current.data.length && <Text style={[layout.description, styles.state]}>Todavía no hay {vinyl ? "discos" : "servicios"} disponibles.</Text>}
+            {current.data.length > 0 && (vinyl
+              ? <VinylResults items={current.data} query={query} onQuery={setQuery} genre={genre} onGenre={setGenre} onSelect={onSelect} />
+              : current.data.map((item) => <CatalogCard key={item.id} item={item} onPress={() => onSelect(item.id)} />))}
+          </View>
+        ))}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  state: { alignItems: "center", paddingVertical: 28, gap: 8 },
+  back: { minHeight: 48, paddingHorizontal: 20, justifyContent: "center" },
+  card: { minHeight: 72, paddingVertical: 14, gap: 14, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderColor: color.border },
+  cardCopy: { flex: 1, gap: 4 },
+  search: { marginTop: 16 },
+  filters: { flexDirection: "row", flexWrap: "wrap", marginTop: 12, gap: 8 },
+  filter: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderColor: color.border },
+  filterSelected: { borderColor: color.red, backgroundColor: color.panel },
+  count: { marginVertical: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
+  gridCard: { width: "48%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", gap: 8, paddingTop: 0 },
+  singleColumn: { width: "100%" },
+  gridCover: { width: "100%" },
+  cover: { width: 72, aspectRatio: 1, alignItems: "center", justifyContent: "center", backgroundColor: color.panel },
+  coverImage: { width: "100%", height: "100%" },
+  cardTitle: { color: color.ink, fontFamily: font.bold, fontSize: 16 },
+  price: { color: color.ink, fontFamily: font.monoBold, fontSize: 13 },
+  soldOut: { color: color.red, fontFamily: font.monoBold, fontSize: 12, marginTop: 6 },
+  stock: { color: color.ink, fontFamily: font.mono, fontSize: 12, marginTop: 16 },
+  vinylHero: { backgroundColor: color.ink, padding: 20, flexDirection: "row", alignItems: "center", gap: 16 },
+  vinylCopy: { flex: 1, gap: 4 },
+  vinylTitle: { color: color.paper, fontFamily: font.display, fontSize: 26, textTransform: "uppercase" },
+  vinylPrice: { color: color.paper, fontFamily: font.display, fontSize: 23 },
+  serviceArtwork: { width: "100%", aspectRatio: 350 / 268.605, overflow: "hidden" },
+  serviceTitle: { color: color.ink, fontFamily: font.display, fontSize: 30, textTransform: "uppercase", marginTop: 18, marginBottom: 12 },
+  facts: { flexDirection: "row", flexWrap: "wrap", marginTop: 16 },
+  fact: { minWidth: "48%", flexGrow: 1, padding: 12, gap: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: color.border },
+  note: { marginTop: 18, padding: 14, borderLeftWidth: 2, borderLeftColor: color.red, backgroundColor: color.panel },
+});

@@ -17,6 +17,15 @@
             "avatar": null,
             "is_active": true,
             "password_hash": "7ed5fccc66f064130795d9d84cf77778$b04db1956222608968fe9d621f23c660a8157d675b54c4f9b16b878feb65a81f"
+        },
+        {
+            "id": 3,
+            "name": "Lucia Martin",
+            "email": "lucia@vinyllab.com",
+            "phone": "600555666",
+            "avatar": null,
+            "is_active": true,
+            "password_hash": "890668f41ec363306466d0d532f84af2$7166831b6dd627fd5c4e7f5e079456831e4fde18ac314a00eba1d898d5f6c68e"
         }
     ]
 }

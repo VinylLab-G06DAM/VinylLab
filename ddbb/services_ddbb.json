@@ -1,3 +1,52 @@
 {
-    "services": []
+    "services": [
+        {
+            "id": 1,
+            "name": "Limpieza de vinilos",
+            "description": "Limpieza profunda por ultrasonidos de hasta 5 discos.",
+            "price": 15.0,
+            "duration_minutes": 60,
+            "is_active": true
+        },
+        {
+            "id": 2,
+            "name": "Revisión de tocadiscos",
+            "description": "Ajuste de brazo, cápsula y velocidad.",
+            "price": 35.0,
+            "duration_minutes": 90,
+            "is_active": true
+        },
+        {
+            "id": 3,
+            "name": "Digitalización exprés",
+            "description": "Servicio retirado (inactivo).",
+            "price": 10.0,
+            "duration_minutes": 30,
+            "is_active": false
+        },
+        {
+            "id": 4,
+            "name": "Sesión de escucha",
+            "description": "Cabina de escucha con asesoramiento.",
+            "price": 8.0,
+            "duration_minutes": 45,
+            "is_active": true
+        },
+        {
+            "id": 5,
+            "name": "Sesión de grabación",
+            "description": "Grabación en estudio con técnico.",
+            "price": 60.0,
+            "duration_minutes": 120,
+            "is_active": true
+        },
+        {
+            "id": 6,
+            "name": "Tasación de colección",
+            "description": "Valoración de discos para venta o seguro.",
+            "price": 20.0,
+            "duration_minutes": 60,
+            "is_active": true
+        }
+    ]
 }

@@ -1,59 +1,44 @@
-from fastapi import FastAPI, HTTPException;
+from fastapi import APIRouter, Depends, FastAPI;
 
-from models.vinyl import *;
+from desktop.admin_api import router as admin_router;
+from models.admin_auth import require_admin, require_admin_configuration;
+from models.vinyl import Vinyl, VinylCreate, deleteVinyl, getVinyl, insertVinyl, readVinyls, updateVinyl;
 
-app = FastAPI();
+app = FastAPI(title="VinylLab Desktop - Vinyls API", lifespan=require_admin_configuration);
+router = APIRouter(dependencies=[Depends(require_admin)]);
+app.include_router(admin_router);
+
+NOT_FOUND = {404: {"description": "Vinyl not found"}};
 
 #TEST
-@app.get("/")
-def introduction() -> None:
-    return {"message": "Hello World!"};
+@router.get("/")
+def introduction() -> dict[str, str]:
+    return {"message": "VinylLab Desktop Vinyls API"};
 
 #GET
-@app.get("/getvinyls")
-def getAll() -> list:
-    try:
-        return readVinyls();
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+@router.get("/vinyls", response_model=list[Vinyl])
+def getAll() -> list[Vinyl]:
+    """List all vinyls, including inactive ones."""
+    return readVinyls();
 
-@app.get("/getvinyls/{id}")
-def getAll(id: int) -> Vinyl:
-    try:
-        items = readVinyls();
-        
-        for vinyl in items:
-            if vinyl.id == id:
-                return vinyl;
-
-        raise HTTPException(status_code=404, detail="Vinyl not found");
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+@router.get("/vinyls/{id}", response_model=Vinyl, responses=NOT_FOUND)
+def getOne(id: int) -> Vinyl:
+    return getVinyl(id);
 
 #POST
-@app.post("/postvinyl/{vinyl}")
-def postVinyl(v: Vinyl) -> None:
-    try:
-        insertVinyl(v);
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+@router.post("/vinyls", status_code=201, response_model=Vinyl)
+def postVinyl(v: VinylCreate) -> Vinyl:
+    return insertVinyl(v);
 
 #PUT
-@app.put("/putvinyl/{id}")
-def putVinyl(id: int, v: Vinyl) -> None:
-    try:
-        updateVinyl(id, v);
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e;
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+@router.put("/vinyls/{id}", response_model=Vinyl, responses=NOT_FOUND)
+def putVinyl(id: int, v: VinylCreate) -> Vinyl:
+    """Replace a vinyl. Send is_active=false to deactivate it without deleting it."""
+    return updateVinyl(id, v);
 
 #DELETE
-@app.delete("/deletevinyl/{id}")
-def delVinyl(id: int) -> None:
-    try:
-        deleteVinyl(id);
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e;
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e;
+@router.delete("/vinyls/{id}", responses=NOT_FOUND)
+def delVinyl(id: int) -> dict[str, object]:
+    return {"message": "Vinyl deleted", "vinyl": deleteVinyl(id)};
+
+app.include_router(router);
