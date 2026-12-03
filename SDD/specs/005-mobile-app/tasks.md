@@ -57,4 +57,6 @@ las cuatro APIs locales con datos ficticios. El resultado visual está en
 - [x] Probar los cuatro prefijos detrás de un proxy HTTPS local con certificado temporal. Se verificaron catálogos, registro, sesión, perfil y creación, consulta y cancelación de reservas con datos ficticios.
 - [ ] Completar el cotejo de las pantallas pendientes de la página 2 y revisar las diferencias con el equipo.
 - [x] Separar los pasos de fecha, hora y confirmación; completar registro, perfil y catálogo de discos según el contraste recuperado.
+- [x] Exponer carga, error y confirmación como regiones anunciables y devolver el foco a un control útil al cerrar la cancelación.
+- [ ] Completar el recorrido continuo y comprobar el audio de TalkBack en español en un Android físico. El 3 de diciembre de 2026 ADB no detectó ningún dispositivo conectado.
 - [ ] Confirmar plataforma, distribución y entorno de pruebas con el equipo según el [plan](./plan.md). Ejecutar allí la app con las URL HTTPS asignadas.

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
@@ -10,7 +10,7 @@ import { SpaceMono_400Regular, SpaceMono_700Bold } from "@expo-google-fonts/spac
 import AccountScreen from "./src/AccountScreen";
 import CatalogScreen from "./src/CatalogScreen";
 import ReservationScreen from "./src/ReservationScreen";
-import { color, font, Icon, PageHeading, styles as layout, Tabs } from "./src/design";
+import { color, font, Icon, LoadingStatus, PageHeading, styles as layout, Tabs } from "./src/design";
 import form from "./src/formStyles";
 
 const tabs = [
@@ -142,8 +142,9 @@ function MobileApp() {
       <SafeAreaView edges={["left", "right", "bottom"]} style={layout.safe}>
         <ScrollView key={kind} ref={contentRef} contentContainerStyle={layout.content}
           keyboardShouldPersistTaps="handled">
-          {!!sessionNotice && personal && <Text style={[layout.inset, form.error]} accessibilityRole="alert">{sessionNotice}</Text>}
-          {sessionLoading && personal && <ActivityIndicator color={color.red} accessibilityLabel="Cargando sesión" />}
+          {!!sessionNotice && personal && <Text style={[layout.inset, form.error]} accessibilityRole="alert"
+            accessibilityLiveRegion="assertive">{sessionNotice}</Text>}
+          {sessionLoading && personal && <LoadingStatus message="Cargando sesión" />}
           {kind === "home" && <HomeScreen session={session} onNavigate={selectTab} />}
           {(kind === "vinyls" || kind === "services") && (
             <CatalogScreen kind={kind} selectedId={selectedId} onSelect={setSelectedId} onReserve={startBooking} />
@@ -168,7 +169,7 @@ export default function App() {
   const [loaded, fontError] = useFonts({
     Archivo_400Regular, Archivo_700Bold, ArchivoBlack_400Regular, SpaceMono_400Regular, SpaceMono_700Bold,
   });
-  if (!loaded && !fontError) return <View style={[layout.safe, styles.loading]}><ActivityIndicator color={color.red} /></View>;
+  if (!loaded && !fontError) return <View style={[layout.safe, styles.loading]}><LoadingStatus message="Cargando aplicación" /></View>;
   return <SafeAreaProvider initialMetrics={initialWindowMetrics}><MobileApp /></SafeAreaProvider>;
 }
 

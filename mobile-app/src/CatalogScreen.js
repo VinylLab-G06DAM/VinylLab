@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { fetchCatalog } from "./catalogApi";
-import { cleaningArtwork, color, font, Icon, PageHeading, styles as layout } from "./design";
+import { cleaningArtwork, color, font, Icon, LoadingStatus, PageHeading, styles as layout } from "./design";
 import form from "./formStyles";
 
 const formatPrice = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
@@ -168,15 +168,10 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
         </Pressable>
       ) : <PageHeading title={vinyl ? "DISCOS" : "SERVICIOS"}
         description={vinyl ? "CATÁLOGO DE VINILOS" : "SERVICIOS DISPONIBLES"} />}
-      {!current && (
-        <View style={styles.state} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={color.red} />
-          <Text style={layout.description}>Cargando {detail ? "ficha" : "catálogo"}…</Text>
-        </View>
-      )}
+      {!current && <LoadingStatus message={`Cargando ${detail ? "ficha" : "catálogo"}`} />}
       {current?.error && (
         <View style={[layout.inset, styles.state]}>
-          <Text style={form.error} accessibilityRole="alert">{current.error}</Text>
+          <Text style={form.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{current.error}</Text>
           <Pressable onPress={() => setAttempt((value) => value + 1)} style={form.button} accessibilityRole="button">
             <Text style={form.buttonText}>VOLVER A INTENTAR</Text>
           </Pressable>
@@ -186,7 +181,9 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
         ? <CatalogDetail item={current.data} vinyl={vinyl} onReserve={onReserve} />
         : (
           <View style={layout.inset}>
-            {!current.data.length && <Text style={[layout.description, styles.state]}>Todavía no hay {vinyl ? "discos" : "servicios"} disponibles.</Text>}
+            {!current.data.length && <Text style={[layout.description, styles.state]} accessibilityLiveRegion="polite">
+              Todavía no hay {vinyl ? "discos" : "servicios"} disponibles.
+            </Text>}
             {current.data.length > 0 && (vinyl
               ? <VinylResults items={current.data} query={query} onQuery={setQuery} genre={genre} onGenre={setGenre}
                 sort={sort} onSort={setSort} onSelect={onSelect} />

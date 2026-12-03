@@ -2,7 +2,7 @@
 
 Referencia: [página 2, Screens](https://www.figma.com/design/w4pDWJzOAFTZbUZoLuRzCV/VinylLab?node-id=0-1).
 
-Seguimiento: [issue #33](https://github.com/VinylLab-G06DAM/VinylLab/issues/33), relacionada con [#30](https://github.com/VinylLab-G06DAM/VinylLab/issues/30) y la [PR #32](https://github.com/VinylLab-G06DAM/VinylLab/pull/32).
+Seguimiento: [issues #33](https://github.com/VinylLab-G06DAM/VinylLab/issues/33) y [#34](https://github.com/VinylLab-G06DAM/VinylLab/issues/34), relacionadas con [#30](https://github.com/VinylLab-G06DAM/VinylLab/issues/30) y la [PR #32](https://github.com/VinylLab-G06DAM/VinylLab/pull/32).
 
 Estado: ajustes implementados; validación visual final pendiente de nuevas capturas y aceptación del equipo.
 
@@ -94,3 +94,52 @@ transversal queda trazado en `SDD/specs/006-frontend-sprint03/`. La app móvil y
 aporta mocks, validación de respuestas y los cuatro estados, pero la consulta
 de franjas libres necesita un contrato nuevo. La app desktop y los entregables
 finales no se consideran completados por esta revisión Android.
+
+## 7. Seguimiento de TalkBack en Android físico
+
+La issue #34 pide completar el audio y el recorrido continuo que solo se habían
+comprobado parcialmente en emulador. Antes de repetir la prueba se reforzaron
+estos puntos:
+
+- los estados de carga son controles accesibles con región viva y estado
+  `busy`, además de texto visible;
+- los errores usan anuncio asertivo y las confirmaciones anuncio cortés;
+- la aceptación de términos tiene una etiqueta explícita;
+- al elegir «Volver» o cerrar el diálogo de cancelación, el foco regresa al
+  botón que lo abrió; después de cancelar, pasa a «Nueva reserva».
+
+### Registro de ejecución — 3 de diciembre de 2026
+
+| Campo | Resultado |
+|---|---|
+| Dispositivo | No disponible. `adb devices -l` no devolvió ningún dispositivo conectado. |
+| Versión de Android | No disponible hasta conectar el teléfono. |
+| Rama y base | `yangpeng_dev`; cambios locales posteriores a `c9198c1`. |
+| Cuenta | Debe usarse una cuenta ficticia; no se guardan credenciales en este registro. |
+| Resultado | La validación física no se da por superada. El código y las pruebas automatizadas quedan preparados, pero falta comprobar la locución real y anotar teléfono y versión. |
+
+### Recorrido reproducible pendiente en el teléfono
+
+1. Conectar el teléfono con depuración USB, aceptar la huella del equipo y
+   registrar fabricante, modelo, `ro.build.version.release` y nivel SDK.
+2. Abrir la compilación Android con TalkBack en español y una cuenta ficticia.
+3. Recorrer Inicio, Discos, una ficha de disco, Servicios y una ficha de
+   servicio; confirmar que cada pestaña activa, tarjeta y acción se identifica.
+4. Abrir Perfil, recorrer acceso o registro y después los campos de la cuenta;
+   provocar una validación y un error de red y comprobar sus locuciones.
+5. Abrir Reservas, escuchar carga y vacío, crear una reserva y comprobar la
+   confirmación. Abrir «Cancelar reserva», elegir «Volver» y verificar el foco;
+   abrir de nuevo, cancelar y comprobar el mensaje y el foco en «Nueva reserva».
+6. Hacer un barrido continuo de principio a fin sin exploración táctil. Anotar
+   en la tabla siguiente el texto oído, los saltos de foco y el resultado.
+
+| Flujo | Resultado físico | Incidencia o evidencia |
+|---|---|---|
+| Catálogo y fichas | Pendiente | Sin teléfono conectado. |
+| Acceso, registro y perfil | Pendiente | Sin teléfono conectado. |
+| Reservas y cancelación | Pendiente | Sin teléfono conectado. |
+| Carga, error y confirmación | Pendiente | Sin teléfono conectado. |
+| Barrido continuo | Pendiente | Sin teléfono conectado. |
+
+Un fallo físico se registrará con pantalla, foco anterior, gesto, locución
+obtenida, locución esperada y si se reproduce tras reiniciar TalkBack.
