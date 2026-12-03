@@ -93,13 +93,17 @@ function CatalogDetail({ item, vinyl, onReserve }) {
   );
 }
 
-function VinylResults({ items, query, onQuery, genre, onGenre, onSelect }) {
+function VinylResults({ items, query, onQuery, genre, onGenre, sort, onSort, onSelect }) {
   const { fontScale, width } = useWindowDimensions();
   const genres = [...new Set(items.map((item) => item.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
   const filter = query.trim().toLocaleLowerCase("es");
   const activeGenre = genres.includes(genre) ? genre : "";
   const matching = items.filter((item) => (!activeGenre || item.genre === activeGenre) &&
-    `${item.name} ${item.author}`.toLocaleLowerCase("es").includes(filter));
+    `${item.name} ${item.author}`.toLocaleLowerCase("es").includes(filter)).sort((left, right) => {
+      if (sort === "price") return left.price - right.price;
+      if (sort === "title") return left.name.localeCompare(right.name, "es");
+      return 0;
+    });
   return (
     <>
       <TextInput value={query} onChangeText={onQuery} accessibilityLabel="Buscar por disco o artista"
@@ -116,10 +120,17 @@ function VinylResults({ items, query, onQuery, genre, onGenre, onSelect }) {
           ))}
         </View>
       )}
-      <Text accessibilityLiveRegion="polite" style={[layout.caption, styles.count]}>
-        {matching.length === 0 ? "No encontramos discos con esos filtros." :
-          `${matching.length} ${matching.length === 1 ? "disco" : "discos"}`}
-      </Text>
+      <View style={styles.resultsRow}>
+        <Text accessibilityLiveRegion="polite" style={layout.caption}>
+          {matching.length === 0 ? "No encontramos discos con esos filtros." :
+            `${matching.length} ${matching.length === 1 ? "disco" : "discos"}`}
+        </Text>
+        <Pressable onPress={() => onSort(sort === "relevance" ? "title" : sort === "title" ? "price" : "relevance")}
+          accessibilityRole="button" accessibilityLabel={`Cambiar orden. Actual: ${sort === "price" ? "precio" : sort === "title" ? "título" : "catálogo"}`}
+          style={styles.order}>
+          <Text style={layout.caption}>ORDEN: {sort === "price" ? "PRECIO" : sort === "title" ? "TÍTULO" : "CATÁLOGO"}</Text>
+        </Pressable>
+      </View>
       <View style={styles.grid}>
         {matching.map((item) => <CatalogCard key={item.id} item={item} vinyl
           singleColumn={fontScale > 1.35 || width < 330} onPress={() => onSelect(item.id)} />)}
@@ -133,6 +144,7 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("");
+  const [sort, setSort] = useState("relevance");
   const vinyl = kind === "vinyls";
   const detail = selectedId !== null;
   const key = `${kind}:${selectedId}:${attempt}`;
@@ -154,7 +166,8 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
         <Pressable accessibilityRole="button" onPress={() => onSelect(null)} style={styles.back}>
           <Text style={layout.caption}>← {vinyl ? "VOLVER A DISCOS" : "VOLVER A SERVICIOS"}</Text>
         </Pressable>
-      ) : <PageHeading title={vinyl ? "DISCOS" : "SERVICIOS"} />}
+      ) : <PageHeading title={vinyl ? "DISCOS" : "SERVICIOS"}
+        description={vinyl ? "CATÁLOGO DE VINILOS" : "SERVICIOS DISPONIBLES"} />}
       {!current && (
         <View style={styles.state} accessibilityLiveRegion="polite">
           <ActivityIndicator color={color.red} />
@@ -175,7 +188,8 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
           <View style={layout.inset}>
             {!current.data.length && <Text style={[layout.description, styles.state]}>Todavía no hay {vinyl ? "discos" : "servicios"} disponibles.</Text>}
             {current.data.length > 0 && (vinyl
-              ? <VinylResults items={current.data} query={query} onQuery={setQuery} genre={genre} onGenre={setGenre} onSelect={onSelect} />
+              ? <VinylResults items={current.data} query={query} onQuery={setQuery} genre={genre} onGenre={setGenre}
+                sort={sort} onSort={setSort} onSelect={onSelect} />
               : current.data.map((item) => <CatalogCard key={item.id} item={item} onPress={() => onSelect(item.id)} />))}
           </View>
         ))}
@@ -192,7 +206,8 @@ const styles = StyleSheet.create({
   filters: { flexDirection: "row", flexWrap: "wrap", marginTop: 12, gap: 8 },
   filter: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderColor: color.border },
   filterSelected: { borderColor: color.red, backgroundColor: color.panel },
-  count: { marginVertical: 12 },
+  resultsRow: { minHeight: 44, marginVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  order: { minHeight: 44, justifyContent: "center", alignItems: "flex-end" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   gridCard: { width: "48%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", gap: 8, paddingTop: 0 },
   singleColumn: { width: "100%" },

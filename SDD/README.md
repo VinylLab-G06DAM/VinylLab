@@ -17,7 +17,8 @@ SDD/
     ├── 002-vinyl-catalog/    # Catálogo de vinilos — Victor
     ├── 003-services/         # Catálogo de servicios — Victor
     ├── 004-reservations/     # Reservas y agenda — Eric
-    └── 005-mobile-app/       # Aplicación Android y pedidos
+    ├── 005-mobile-app/       # Aplicación Android y pedidos
+    └── 006-frontend-sprint03/ # Integración Android, desktop y entregables
 ```
 
 Cada carpeta de `specs/` contiene:

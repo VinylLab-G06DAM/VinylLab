@@ -1,37 +1,96 @@
-# Revisión visual de la primera entrega Android
+# Revisión visual Android frente a la página `Screens`
 
 Referencia: [página 2, Screens](https://www.figma.com/design/w4pDWJzOAFTZbUZoLuRzCV/VinylLab?node-id=0-1).
-Estado: pendiente de validación con el equipo.
 
-| Pantalla | Contraste y adaptación |
-|---|---|
-| Inicio | Se usaron la cabecera oscura, la ilustración de surcos del diseño y las cinco pestañas. Los accesos llevan a los flujos operativos. La composición con cita destacada y carruseles queda para otra revisión. |
-| Acceso | Se usaron la cabecera, los surcos, las pestañas de acceso y el formulario con control para mostrar la contraseña. Las validaciones y la exploración como invitado siguen los flujos disponibles. Falta un contrato para recuperar contraseña. |
-| Ficha de discos | La cabecera oscura, los datos de la edición y la disponibilidad usan el contrato de vinilos. La portada llega de la API. Si falta, se usa el icono del disco del diseño. La compra, el alquiler y el listado de pistas requieren flujos o campos adicionales. |
-| Ficha de servicios | La ficha de limpieza usa la ilustración exportada y la estructura de título, descripción, duración, precio y acción de reserva. La ilustración se aplica a los servicios de limpieza. |
-| Reservas | Próximas e Historial usan el patrón de pestañas y fichas con fecha. Los estados vienen de la API. Para crear una reserva se introducen fecha y hora y la API valida la franja. El contrato actual carece de consulta de franjas, política de cobro por cancelación y referencia pública de la reserva. |
-| Catálogos, registro y perfil | Discos usa una rejilla, búsqueda por título o artista y filtros por los géneros disponibles. Se reutilizaron los estilos comunes. Falta contrastar estas pantallas en detalle con sus fotogramas. Los servicios no tienen un campo de categoría y el perfil no tiene estadísticas ni favoritos. |
+Seguimiento: [issue #33](https://github.com/VinylLab-G06DAM/VinylLab/issues/33), relacionada con [#30](https://github.com/VinylLab-G06DAM/VinylLab/issues/30) y la [PR #32](https://github.com/VinylLab-G06DAM/VinylLab/pull/32).
 
-Las capturas detalladas recuperadas cubren Inicio (`76:986`), Acceso
-(`101:2878`), Ficha de disco (`101:1874`), Ficha de servicio (`47:1096`)
-y Reservas (`101:2227`, `101:2428`). El conector de Figma alcanzó su cuota
-y el enlace directo requiere iniciar sesión. Queda por revisar la fidelidad
-de los fotogramas restantes y acordar
-las diferencias de alcance con el equipo. La aplicación conserva las barras
-del sistema Android y respeta sus áreas seguras.
+Estado: ajustes implementados; validación visual final pendiente de nuevas capturas y aceptación del equipo.
 
-En un emulador Android con Expo Go se comprobaron Inicio, Acceso, ambos
-catálogos y sus fichas. Se inició sesión desde la ficha de un servicio y
-se creó y canceló una reserva con las APIs locales y datos de prueba.
+## 1. Evidencia y cambio respecto a la revisión inicial
 
-Con TalkBack activo se verificaron el movimiento del foco desde Inicio y
-la apertura del catálogo y de una ficha con doble toque. También se inició
-sesión con una cuenta ficticia y se abrió el perfil. Se creó una reserva,
-se comprobó que seguía visible al reabrir Expo Go y se confirmó su
-cancelación con TalkBack. El historial mostró el estado «Cancelada».
+La primera revisión cubrió Inicio (`76:986`), Acceso (`101:2878`), Ficha de
+disco (`101:1874`), Ficha de servicio (`47:1096`) y Reservas (`101:2227`,
+`101:2428`). La revisión de seguimiento recuperó además la estructura de:
 
-Las tarjetas exponen el artista o la duración, el precio y el estado de
-disponibilidad en su etiqueta accesible. Las fechas de reserva se exponen
-en español con mes y año. La prueba del emulador comprueba foco y
-activación. Queda por probar el audio y repetir el recorrido sin
-interrupciones en un dispositivo real.
+- Perfil (`75:3370`).
+- Crear cuenta (`101:3072`).
+- Discos — Rock (`184:7188`) y Discos — Jazz (`184:7228`).
+
+El conector de Figma alcanzó de nuevo la cuota del plan antes de devolver los
+fotogramas detallados de Servicios y de los tres pasos de reserva. No se dan
+por verificados sus tamaños, espaciados ni textos exactos. La comparación de
+esos fotogramas se mantiene reproducible con los pasos de la sección 3, pero
+requiere repetir la captura cuando se restablezca la cuota.
+
+## 2. Pantallas pendientes y decisiones aplicadas
+
+| Pantalla | Contraste aplicado | Diferencia de alcance o accesibilidad | Estado |
+|---|---|---|---|
+| Discos | Cabecera de catálogo, búsqueda, géneros, total de resultados, orden local y rejilla adaptable de dos columnas. Las tarjetas conservan portada, título, artista, precio y agotado. | El diseño muestra bolsa y un control de filtros independiente. No se incluyen porque la API entregada no ofrece cesta ni un contrato de filtros; los géneros disponibles se exponen como controles de 44 px y la rejilla pasa a una columna con ancho o texto ampliado. | Implementado; contrastado con `184:7188` y `184:7228`. |
+| Servicios | Lista de servicios activos con nombre, duración, precio y acceso a la ficha; carga, vacío y reintento comparten el patrón del catálogo. | La API no contiene categoría ni disponibilidad de franjas. No se inventan categorías o huecos libres. | Implementado; captura detallada pendiente por cuota. |
+| Registro | Pestañas de acceso, nombre, correo, teléfono, contraseña, aceptación obligatoria, validación visible y exploración sin cuenta. | El teléfono sigue siendo opcional porque así lo define el contrato. Recuperar contraseña y las páginas legales no tienen endpoint ni contenido aprobado. La casilla tiene rol y estado accesibles. | Implementado; contrastado con `101:3072`. |
+| Perfil | Bloque de identidad con iniciales, nombre, correo y estado; debajo quedan los datos personales editables, cambio de contraseña y cierre de sesión. | No se muestran estadísticas, favoritos, pedidos, notificaciones ni tienda: el contrato de perfil no los expone. Se evita presentar cifras o acciones ficticias. | Implementado; contrastado con `75:3370`. |
+| Elegir fecha | Paso propio con servicio seleccionado, horario de Madrid y fecha validada antes de continuar. | Figma representa una selección visual de calendario. La API solo acepta `AAAA-MM-DD` y no publica festivos ni disponibilidad; se mantiene un campo accesible y se rechazan fechas inválidas, pasadas y domingos. | Implementado; captura detallada pendiente por cuota. |
+| Elegir hora | Paso propio con resumen de servicio y fecha, campo `HH:MM` y validación de duración y horario. | No se muestran franjas como si estuvieran libres: el único contrato disponible valida la franja al crear la reserva. | Implementado; captura detallada pendiente por cuota. |
+| Confirmación | Resumen previo de servicio, fecha, inicio, fin y precio orientativo. La escritura se realiza solo al pulsar «Confirmar reserva» y el conflicto `409` permite volver a la hora. | La referencia pública, la política de cobro y la consulta de disponibilidad no existen en la API. El estado inicial real es «Pendiente». | Implementado; captura detallada pendiente por cuota. |
+
+## 3. Comparación reproducible en Android
+
+Preparación común:
+
+1. Arrancar las cuatro APIs móviles con datos ficticios y la misma clave JWT.
+2. Configurar `EXPO_PUBLIC_*_API_URL` según `mobile-app/.env.example`.
+3. Ejecutar `npm start` desde `mobile-app/` y abrir la compilación Android.
+4. Usar un emulador de 390 px de ancho o registrar sus dimensiones y escala de fuente.
+5. Capturar cada pantalla completa, incluyendo las barras seguras de Android, y colocarla junto al fotograma de Figma indicado.
+
+Recorridos:
+
+1. **Discos:** abrir Discos, buscar un título, cambiar un género y pulsar Orden hasta «Precio». Repetir con cero coincidencias.
+2. **Servicios:** abrir Servicios, comprobar la lista y una ficha; detener la API y usar «Volver a intentar» para el estado de error.
+3. **Registro:** Perfil, Crear una cuenta; rellenar los campos, intentar enviar sin aceptar y después marcar la casilla.
+4. **Perfil:** iniciar sesión, abrir Perfil, editar un dato y guardar; repetir con la API detenida y usar «Volver a cargar el perfil».
+5. **Reserva:** desde una ficha de servicio pulsar «Elegir día y hora»; completar Fecha, Hora y Confirmación. Crear antes otra reserva solapada para reproducir el `409`, volver con «Cambiar hora» y confirmar una franja válida.
+
+Para cada captura se anotarán dispositivo o emulador, versión de Android,
+densidad, escala de fuente, commit y resultado. TalkBack debe anunciar los
+campos, la casilla, el paso actual, los errores y la confirmación.
+
+## 4. Matriz de estados comprobables
+
+| Flujo | Carga | Vacío | Error | Validación |
+|---|---:|---:|---:|---:|
+| Discos | Indicador y texto | Catálogo sin elementos y búsqueda sin resultados | Mensaje y reintento | Filtros y orden no envían datos inválidos |
+| Servicios | Indicador y texto | «Todavía no hay servicios disponibles» | Mensaje y reintento | Solo se puede reservar un servicio devuelto por la API |
+| Registro | Indicador durante escritura | No aplica | Error HTTP o de red | Campos de API y aceptación obligatoria |
+| Perfil | Indicador al cargar o guardar | Reintento cuando no hay perfil válido | Sesión caducada, red y respuesta inesperada | Validación del servidor visible |
+| Fecha y hora | Servicios en carga | Sin servicios disponibles | Error de catálogo o conflicto `409` | Formato, fecha real, pasado, domingo, horario y duración |
+| Confirmación | Indicador durante escritura | No aplica | Conflicto o error de red sin inventar éxito | Revalidación antes de llamar a la API |
+
+Las pruebas automatizadas cubren registro, sesión, perfil, carga de catálogos,
+conflicto de franja, creación y cancelación. La prueba manual anterior confirmó
+en Expo Go la persistencia de la reserva y su estado cancelado. El audio y el
+recorrido continuo de TalkBack siguen pendientes en un dispositivo real.
+
+## 5. Diferencias que debe aceptar el equipo
+
+- Mantener campos de fecha y hora en lugar de calendario y franjas hasta que
+  exista un contrato de disponibilidad y festivos.
+- Omitir estadísticas, favoritos, compras y notificaciones del perfil hasta
+  que las APIs los expongan.
+- Omitir cesta, compra y alquiler de la entrega visual actual; pertenecen a la
+  fase de pedidos aún no implementada.
+- Conservar objetivos táctiles mínimos, etiquetas explícitas, adaptación a
+  texto ampliado y áreas seguras aunque cambien espaciados respecto al lienzo.
+- Mantener el teléfono opcional y el estado inicial de reserva «Pendiente» por
+  ser los valores del contrato vigente.
+
+## 6. Impacto del enunciado de Sprint 03
+
+El enunciado nuevo no sustituye la issue visual: amplía el alcance a la app de
+escritorio, DTOs derivados de OpenAPI, mocks, tratamiento uniforme de HTTP,
+estados de interfaz, memoria técnica, demostración E2E y defensa. Ese trabajo
+transversal queda trazado en `SDD/specs/006-frontend-sprint03/`. La app móvil ya
+aporta mocks, validación de respuestas y los cuatro estados, pero la consulta
+de franjas libres necesita un contrato nuevo. La app desktop y los entregables
+finales no se consideran completados por esta revisión Android.

@@ -1,0 +1,36 @@
+# Tareas: Frontends integrados del Sprint 03
+
+- **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
+
+## A. Android y revisión visual
+
+- [x] T001 Comparar el enunciado nuevo con #30, #33 y la PR #32.
+- [x] T002 Separar fecha, hora y confirmación de reserva y mantener el `409`
+  recuperable.
+- [x] T003 Añadir aceptación y validación al registro y jerarquía de identidad al
+  perfil.
+- [x] T004 Completar búsqueda, filtros, total y orden del catálogo de discos.
+- [x] T005 Registrar estados y diferencias de alcance en `design-review.md`.
+- [ ] T006 Recuperar capturas detalladas de Servicios, Fecha, Hora y Confirmación
+  y validar espaciados con el equipo.
+- [ ] T007 Validar TalkBack completo en un dispositivo real.
+
+## B. Contratos y desktop
+
+- [ ] T010 Generar o mantener DTOs TypeScript desde los OpenAPI y documentar el
+  comando de actualización.
+- [ ] T011 Centralizar login administrativo, URLs, JWT y errores del desktop.
+- [ ] T012 Implementar agenda diaria con Loading, Success, Empty y Error.
+- [ ] T013 Implementar creación, confirmación, cancelación y reasignación.
+- [ ] T014 Implementar CRUD y desactivación de servicios.
+- [ ] T015 Especificar y aprobar horarios/festivos antes de añadir su UI.
+- [ ] T016 Añadir mocks y pruebas de `200/201/400/401/404/409/500`.
+
+## C. Integración y entrega
+
+- [ ] T020 Ejecutar el E2E móvil–desktop y conservar evidencia reproducible.
+- [ ] T021 Crear la memoria técnica en PDF o DOCX.
+- [ ] T022 Grabar el vídeo de hasta tres minutos o adjuntar el guion ejecutado.
+- [ ] T023 Crear el soporte PDF o PPTX para la defensa de cinco minutos.
+- [ ] T024 Verificar README, compilaciones e instaladores de ambas apps.
+- [ ] T025 Preparar `2DAM-GXX_Sprint03_Final.zip` con los cuatro elementos.
