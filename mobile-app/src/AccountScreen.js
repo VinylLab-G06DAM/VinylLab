@@ -32,10 +32,12 @@ function Field({ label, value, onChangeText, secure = false, keyboardType = "def
   );
 }
 
-function Button({ title, onPress, busy = false, secondary = false }) {
+function Button({ title, onPress, busy = false, disabled = false, secondary = false }) {
+  const unavailable = busy || disabled;
   return (
-    <Pressable onPress={onPress} disabled={busy} style={[secondary ? styles.secondary : styles.button, busy && styles.disabled]}
-      accessibilityRole="button" accessibilityState={{ disabled: busy }}>
+    <Pressable onPress={onPress} disabled={unavailable}
+      style={[secondary ? styles.secondary : styles.button, unavailable && styles.disabled]}
+      accessibilityRole="button" accessibilityState={{ disabled: unavailable }}>
       <Text style={secondary ? styles.secondaryText : styles.buttonText}>{title}</Text>
     </Pressable>
   );
@@ -50,6 +52,7 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
   const [password, setPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
   const [profileLoading, setProfileLoading] = useState(Boolean(session));
@@ -110,9 +113,11 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
   function submitCredentials() {
     return run(async () => {
       if (mode === "register") {
+        if (!acceptedTerms) throw new Error("Acepta la política de privacidad y los términos para crear la cuenta.");
         await register({ name, email, password, phone: phone || null });
         setMode("login");
         setPassword("");
+        setAcceptedTerms(false);
         setMessage("Cuenta creada. Inicia sesión.");
       } else {
         const next = await login(email, password);
@@ -135,12 +140,23 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
               setError("");
               setMessage("");
               setPassword("");
+              setAcceptedTerms(false);
             }} />
           {mode === "register" && <Field label="Nombre" value={name} onChangeText={setName} />}
           <Field label="Correo electrónico" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
           {mode === "register" && <Field label="Teléfono (opcional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />}
           <Field key={mode} label="Contraseña" value={password} onChangeText={setPassword}
             autoComplete={mode === "login" ? "current-password" : "new-password"} secure />
+          {mode === "register" && (
+            <Pressable onPress={() => setAcceptedTerms((accepted) => !accepted)}
+              accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }}
+              style={local.acceptance}>
+              <View style={[local.checkbox, acceptedTerms && local.checkboxChecked]}>
+                {acceptedTerms && <Text style={local.checkmark}>✓</Text>}
+              </View>
+              <Text style={local.acceptanceText}>Acepto la política de privacidad y los términos del servicio.</Text>
+            </Pressable>
+          )}
           {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
           {message ? <Text style={styles.success} accessibilityLiveRegion="polite">{message}</Text> : null}
           {busy && <ActivityIndicator color={color.red} />}
@@ -157,6 +173,17 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
       <View style={layout.inset}>
         {profileLoading && <ActivityIndicator color={color.red} accessibilityLabel="Cargando perfil" />}
         {profileReady && <>
+          <View style={local.identity} accessible accessibilityLabel={`${name}, ${email}`}>
+            <View style={local.avatar}>
+              <Text style={local.initials}>{name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "VL"}</Text>
+            </View>
+            <View style={local.identityCopy}>
+              <Text accessibilityRole="header" style={local.identityName}>{name}</Text>
+              <Text style={layout.caption}>{email}</Text>
+              <Text style={local.accountState}>CUENTA ACTIVA</Text>
+            </View>
+          </View>
+          <Text style={styles.section}>Datos personales</Text>
           <Field label="Nombre" value={name} onChangeText={setName} />
           <Field label="Correo electrónico" value={email} onChangeText={setEmail} keyboardType="email-address" />
           <Field label="Teléfono" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
@@ -192,4 +219,15 @@ const local = StyleSheet.create({
   field: { alignItems: "center", flexDirection: "row", padding: 0 },
   fieldInput: { flex: 1, minHeight: 46, paddingHorizontal: 14, color: color.ink, fontFamily: font.body },
   show: { minHeight: 46, justifyContent: "center", paddingHorizontal: 10 },
+  acceptance: { flexDirection: "row", alignItems: "flex-start", gap: 10, minHeight: 44, paddingVertical: 12 },
+  acceptanceText: { flex: 1, color: color.ink, fontFamily: font.body, lineHeight: 20 },
+  checkbox: { width: 22, height: 22, borderWidth: 1, borderColor: color.ink, alignItems: "center", justifyContent: "center" },
+  checkboxChecked: { backgroundColor: color.ink },
+  checkmark: { color: color.paper, fontFamily: font.bold },
+  identity: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 18, borderBottomWidth: 1, borderColor: color.border },
+  avatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: color.ink, alignItems: "center", justifyContent: "center" },
+  initials: { color: color.paper, fontFamily: font.display, fontSize: 18 },
+  identityCopy: { flex: 1, gap: 3 },
+  identityName: { color: color.ink, fontFamily: font.display, fontSize: 23, textTransform: "uppercase" },
+  accountState: { color: color.success, fontFamily: font.monoBold, fontSize: 10, marginTop: 3 },
 });

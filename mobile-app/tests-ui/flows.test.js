@@ -39,6 +39,10 @@ test("registro y login guardan la sesión devuelta por la API", async () => {
   await fireEvent.changeText(screen.getByLabelText("Correo electrónico"), "ana@example.com");
   await fireEvent.changeText(screen.getByLabelText("Contraseña"), "test-password");
   await fireEvent.press(screen.getByText("CREAR CUENTA"));
+  await screen.findByText("Acepta la política de privacidad y los términos para crear la cuenta.");
+  expect(register).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("checkbox"));
+  await fireEvent.press(screen.getByText("CREAR CUENTA"));
   await waitFor(() => expect(register).toHaveBeenCalledWith({
     name: "Ana", email: "ana@example.com", password: "test-password", phone: null,
   }));
@@ -57,12 +61,16 @@ test("muestra un conflicto, permite reservar otra hora y cancelar desde la lista
   cancelReservation.mockResolvedValue({ ...booking, status: "CANCELLED" });
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   await render(<ReservationScreen session={session} selectedServiceId={2} onOpenAccount={jest.fn()} />);
-  await screen.findByText("Limpieza");
+  await screen.findByText(/Limpieza/);
   await fireEvent.changeText(screen.getByLabelText("Fecha"), booking.reservation_date);
+  await fireEvent.press(screen.getByText("CONTINUAR A HORA"));
   await fireEvent.changeText(screen.getByLabelText("Hora de inicio"), "11:00");
+  await fireEvent.press(screen.getByText("REVISAR RESERVA"));
   await fireEvent.press(screen.getByText("CONFIRMAR RESERVA"));
   await screen.findByText("La franja ya está ocupada. Elige otra hora.");
+  await fireEvent.press(screen.getByText("CAMBIAR HORA"));
   await fireEvent.changeText(screen.getByLabelText("Hora de inicio"), "10:00");
+  await fireEvent.press(screen.getByText("REVISAR RESERVA"));
   await fireEvent.press(screen.getByText("CONFIRMAR RESERVA"));
   await screen.findByText("Reserva creada. Estado: pendiente.");
   expect(createReservation).toHaveBeenLastCalledWith(session, {
@@ -121,6 +129,6 @@ test("un invitado consulta ambos catálogos y conserva el servicio elegido al in
   await fireEvent.changeText(screen.getByLabelText("Correo electrónico"), user.email);
   await fireEvent.changeText(screen.getByLabelText("Contraseña"), "test-password");
   await fireEvent.press(screen.getByRole("button", { name: "INICIAR SESIÓN" }));
-  await screen.findByRole("radio", { name: /Limpieza/, checked: true });
+  await screen.findByText(/Limpieza · 60 min/);
   expect(listReservations).toHaveBeenCalledWith({ token: "test-token", user }, expect.anything());
 }, 15000);

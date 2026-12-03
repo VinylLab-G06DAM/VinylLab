@@ -3,6 +3,7 @@
 - **Spec:** [spec.md](./spec.md) · **Plan:** [plan.md](./plan.md)
 - La spec y el plan están aprobados por el usuario. No habilitar operaciones personales ni compras reales hasta verificar su seguridad y consistencia.
 - La primera entrega cubre cuenta, catálogos y reservas. La aprobación de las tareas por el equipo, los ajustes de despliegue y la revisión visual completa se mantienen abiertos.
+- El alcance transversal del nuevo enunciado está en [006-frontend-sprint03](../006-frontend-sprint03/spec.md).
 
 ## Fase 1 — Clarificación y aprobación
 
@@ -55,4 +56,5 @@ las cuatro APIs locales con datos ficticios. El resultado visual está en
 - [x] Verificar el paquete JavaScript Android en modo de producción y el rechazo de HTTP en ese modo.
 - [x] Probar los cuatro prefijos detrás de un proxy HTTPS local con certificado temporal. Se verificaron catálogos, registro, sesión, perfil y creación, consulta y cancelación de reservas con datos ficticios.
 - [ ] Completar el cotejo de las pantallas pendientes de la página 2 y revisar las diferencias con el equipo.
+- [x] Separar los pasos de fecha, hora y confirmación; completar registro, perfil y catálogo de discos según el contraste recuperado.
 - [ ] Confirmar plataforma, distribución y entorno de pruebas con el equipo según el [plan](./plan.md). Ejecutar allí la app con las URL HTTPS asignadas.
