@@ -1,0 +1,113 @@
+name: Android internal APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_environment_smoke:
+        description: "Crear datos ficticios y comprobar las cuatro APIs antes de compilar"
+        required: true
+        type: boolean
+        default: true
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile-app/**"
+      - ".github/workflows/android-internal.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: mobile-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify client
+        run: |
+          npm test
+          npm run test:ui
+
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "1"
+      EXPO_PUBLIC_VINYL_API_URL: ${{ vars.ANDROID_VINYL_API_URL }}
+      EXPO_PUBLIC_SERVICE_API_URL: ${{ vars.ANDROID_SERVICE_API_URL }}
+      EXPO_PUBLIC_USER_API_URL: ${{ vars.ANDROID_USER_API_URL }}
+      EXPO_PUBLIC_RESERVATION_API_URL: ${{ vars.ANDROID_RESERVATION_API_URL }}
+      ANDROID_RELEASE_MANIFEST: .expo/android-release-manifest.json
+      ANDROID_SMOKE_REPORT: .expo/team-smoke-report.json
+    defaults:
+      run:
+        working-directory: mobile-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+          cache-dependency-path: mobile-app/package-lock.json
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate environment and record configuration
+        run: npm run validate:release-env
+      - name: Verify the team APIs with fictitious data
+        if: inputs.run_environment_smoke
+        run: npm run test:team-env
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build installable APK
+        run: ./gradlew assembleRelease
+        working-directory: mobile-app/android
+
+      - name: Verify that the client bundle has no JWT server configuration
+        run: |
+          if grep -R --binary-files=text -F "VINYLLAB_JWT_SECRET" app/build/generated/assets/react/release; then
+            echo "La configuración privada del servidor apareció en el bundle Android."
+            exit 1
+          fi
+        working-directory: mobile-app/android
+
+      - name: Generate checksum
+        run: sha256sum app/build/outputs/apk/release/app-release.apk > app/build/outputs/apk/release/app-release.apk.sha256
+        working-directory: mobile-app/android
+
+      - name: Upload internal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vinyllab-android-internal
+          path: |
+            mobile-app/android/app/build/outputs/apk/release/app-release.apk
+            mobile-app/android/app/build/outputs/apk/release/app-release.apk.sha256
+            mobile-app/.expo/android-release-manifest.json
+            mobile-app/.expo/team-smoke-report.json
+          if-no-files-found: error
+          retention-days: 14

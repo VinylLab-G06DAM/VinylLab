@@ -60,3 +60,6 @@ las cuatro APIs locales con datos ficticios. El resultado visual está en
 - [x] Exponer carga, error y confirmación como regiones anunciables y devolver el foco a un control útil al cerrar la cancelación.
 - [ ] Completar el recorrido continuo y comprobar el audio de TalkBack en español en un Android físico. El 3 de diciembre de 2026 ADB no detectó ningún dispositivo conectado.
 - [ ] Confirmar plataforma, distribución y entorno de pruebas con el equipo según el [plan](./plan.md). Ejecutar allí la app con las URL HTTPS asignadas.
+- [x] Definir Android 7.0+, APK interna por GitHub Actions, responsabilidades, validación de cuatro URL HTTPS y pasos de instalación.
+- [x] Automatizar con datos ficticios la comprobación del entorno y adjuntar al APK el manifiesto de URL y el informe sin credenciales.
+- [ ] Configurar las cuatro variables del entorno del equipo, ejecutar la acción e instalar la APK para completar el recorrido E2E ficticio.
