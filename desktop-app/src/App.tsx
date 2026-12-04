@@ -31,11 +31,6 @@ type Vinyl = {
   description?: string | null
 }
 
-const sampleVinyls: Vinyl[] = [
-  { id: 1, name: 'Disco de ejemplo', author: 'Artista de ejemplo', price: 19.99, stock: 3, description: 'Este es un disco de ejemplo' },
-  { id: 2, name: 'Otro disco', author: 'Otro artista', price: 24.5, stock: 0, description: 'Este es un segundo disco de ejemplo' },
-]
-
 function isVinyl(value: unknown): value is Vinyl {
   if (typeof value !== 'object' || value === null) return false
 
@@ -57,8 +52,6 @@ function App() {
   const [vinyls, setVinyls] = useState<Vinyl[]>([])
   const [loadingVinyls, setLoadingVinyls] = useState(true)
   const [vinylError, setVinylError] = useState('')
-
-  const vinylList = window.vinylApi.listVinyls();
 
   useEffect(() => {
     let active = true
@@ -133,15 +126,23 @@ function App() {
           </section>
         ) : (
           <section className="vinyl-list">
-            {sampleVinyls.map((vinyl) => (
-              <article className="vinyl-card" key={vinyl.id}>
-                <h2>{vinyl.name}</h2>
-                <p>{vinyl.author}</p>
-                <p>{vinyl.price.toFixed(2)} €</p>
-                <p>{vinyl.stock > 0 ? `${vinyl.stock} disponibles` : 'Agotado'}</p>
-                <button onClick={() => setSelectedVinyl(vinyl)}>Ver detalles</button>
-              </article>
-            ))}
+            {loadingVinyls ? (
+              <p>Cargando discos...</p>
+            ) : vinylError ? (
+              <p role="alert">{vinylError}</p>
+            ) : vinyls.length === 0 ? (
+              <p>No hay discos disponibles.</p>
+            ) : (
+              vinyls.map((vinyl) => (
+                <article className="vinyl-card" key={vinyl.id}>
+                  <h2>{vinyl.name}</h2>
+                  <p>{vinyl.author}</p>
+                  <p>{vinyl.price.toFixed(2)} €</p>
+                  <p>{vinyl.stock > 0 ? `${vinyl.stock} disponibles` : 'Agotado'}</p>
+                  <button onClick={() => setSelectedVinyl(vinyl)}>Ver detalles</button>
+                </article>
+              ))
+            )}
           </section>
         )
       )}

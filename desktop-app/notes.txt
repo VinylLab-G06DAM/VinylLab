@@ -1,6 +1,6 @@
 Start
 
-Write 'cd .\VinylLab\desktop-app' in the terminal.
+Write 'cd .\desktop-app' in the terminal.
 write 'npm.cmd run dev' in the terminal.
 
 File structure
