@@ -6,6 +6,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
+    "validate:release-env": "node scripts/validate-release-env.js",
+    "test:team-env": "node scripts/smoke-team-environment.js",
     "test": "node --test tests/*.test.js",
     "test:ui": "jest --runInBand"
   },

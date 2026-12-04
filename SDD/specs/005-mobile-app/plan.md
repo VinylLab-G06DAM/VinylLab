@@ -1,7 +1,7 @@
 # Plan técnico: Aplicación móvil y pedidos
 
 - **Spec:** [spec.md](./spec.md)
-- **Estado:** In Progress; aprobado por el usuario. Distribución Android y despliegue pendientes de acuerdo con el equipo.
+- **Estado:** In Progress; aprobado por el usuario. Canal Android definido; despliegue pendiente de las URL del entorno y de la prueba E2E.
 
 ## 1. Resumen
 
@@ -69,14 +69,16 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 | PostgreSQL para los datos necesarios y las operaciones transaccionales | Elegido por el usuario; diseñar y verificar la migración sin pérdida de datos. |
 
 Para cerrar la [issue #30](https://github.com/VinylLab-G06DAM/VinylLab/issues/30),
-la propuesta para el equipo es validar Android con React Native y Expo en
-un entorno de pruebas, usando las cuatro APIs tras un proxy HTTPS y datos
-ficticios. Desarrollo admite HTTP local; el cliente publicado exige HTTPS
-para los cuatro servicios. El equipo debe confirmar la versión mínima de
-Android que cubrirá, el canal de distribución, la URL de pruebas y quién
-gestiona certificados y secretos. La prueba local de empaquetado puede
-hacerse antes de disponer de ese entorno. La propuesta queda pendiente de
-aprobación del equipo.
+la validación Android usa React Native y Expo en un entorno de pruebas, con las
+cuatro APIs tras un proxy HTTPS y datos ficticios. El mínimo documentado es
+Android 7.0 (API 24) por Expo SDK 58. El canal es una APK interna generada por
+GitHub Actions y conservada 14 días. El mantenedor móvil entrega la APK,
+infraestructura mantiene URL, proxy y certificado, backend mantiene el secreto
+JWT y el revisor de la issue firma el recorrido. Los valores exactos y el
+resultado se registran en `mobile-app/ANDROID_RELEASE.md`. La ejecución manual
+valida las URL, prueba las cuatro APIs con datos ficticios y adjunta un
+manifiesto y un informe sin credenciales junto al APK; hasta configurar los
+valores reales y recorrer esa APK en Android, la validación E2E permanece abierta.
 
 ## 8. Riesgos
 

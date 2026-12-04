@@ -2,7 +2,9 @@
 
 Aplicación Android con React Native y Expo. Incluye catálogos, cuenta y
 reservas. Consulta el [registro de diferencias con Figma](../SDD/specs/005-mobile-app/design-review.md)
-y la [configuración de seguridad de las APIs](../docs/README.md).
+y la [configuración de seguridad de las APIs](../docs/README.md). La generación,
+instalación y aceptación de la APK del equipo se documentan en
+[ANDROID_RELEASE.md](./ANDROID_RELEASE.md).
 
 ## Requisitos
 
@@ -92,6 +94,15 @@ Los catálogos pueden usarse sin cuenta. Perfil y reservas requieren JWT.
 La edición de perfil y las reservas usan la persistencia JSON del prototipo.
 El despliegue con escrituras concurrentes debe validarse con la persistencia
 transaccional definida en la spec antes de abrirlo a clientes reales.
+
+La acción `Android internal APK` es el canal acordado para pruebas instalables.
+Lee las cuatro URL HTTPS de variables del repositorio, ejecuta
+`npm run validate:release-env` y, en la ejecución de aceptación, recorre las
+cuatro APIs con datos ficticios mediante `npm run test:team-env`. Publica
+temporalmente la APK, su checksum, un manifiesto de configuración y el informe
+de la prueba. No existe una URL de respaldo: una variable ausente impide
+construir. Las pull requests ejecutan las pruebas, pero solo una ejecución
+manual publica la APK configurada.
 
 ## Pruebas
 
