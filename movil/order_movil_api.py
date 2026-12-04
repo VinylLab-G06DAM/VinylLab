@@ -1,11 +1,21 @@
 from contextlib import asynccontextmanager
 from typing import Annotated, AsyncGenerator
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 
 from models.auth import get_current_user, signing_key
 from models.database import verify_purchase_schema
-from models.order import Order, OrderCreate, cancel_order, create_order, get_order, list_orders
+from models.order import Order, OrderCreate, PaymentMethod, PaymentStatus, cancel_order, create_order, get_order, list_orders
+from models.payment import (
+    OnlinePaymentSession,
+    PaymentProviderError,
+    WebhookResult,
+    create_payment_session,
+    expire_online_orders,
+    get_payment_gateway,
+    process_stripe_event,
+    request_refund_if_needed,
+)
 from models.user import UserRecord
 
 
@@ -22,6 +32,13 @@ ORDER_ERRORS = {
     404: {"description": "Order or vinyl not found"},
     409: {"description": "Stock conflict, invalid cancellation or idempotency key reuse"},
 }
+
+
+def _payment_gateway():
+    try:
+        return get_payment_gateway()
+    except PaymentProviderError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.get("/")
@@ -44,15 +61,59 @@ def confirm_order(
 
 @app.get("/orders", response_model=list[Order])
 def get_my_orders(current_user: Annotated[UserRecord, Depends(get_current_user)]) -> list[Order]:
+    expire_online_orders()
     return list_orders(current_user.id)
 
 
 @app.get("/orders/{order_id}", response_model=Order, responses={404: {"description": "Order not found"}})
 def get_my_order(order_id: int, current_user: Annotated[UserRecord, Depends(get_current_user)]) -> Order:
+    expire_online_orders()
     return get_order(order_id, current_user.id)
+
+
+@app.post(
+    "/orders/{order_id}/payment-session",
+    response_model=OnlinePaymentSession,
+    responses={404: {"description": "Order not found"}, 409: {"description": "Order cannot be paid"}},
+)
+def start_online_payment(
+    order_id: int,
+    current_user: Annotated[UserRecord, Depends(get_current_user)],
+) -> OnlinePaymentSession:
+    """Return Stripe's test client secret; card details go directly to Stripe's Android SDK."""
+    try:
+        return create_payment_session(order_id, current_user.id, _payment_gateway())
+    except PaymentProviderError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.post("/orders/{order_id}/cancel", response_model=Order, responses=ORDER_ERRORS)
 def cancel_my_order(order_id: int, current_user: Annotated[UserRecord, Depends(get_current_user)]) -> Order:
     """Cancel an undelivered own order and restore its stock exactly once."""
-    return cancel_order(order_id, current_user.id)
+    order = cancel_order(order_id, current_user.id)
+    if order.payment_method == PaymentMethod.ONLINE and order.payment_status == PaymentStatus.REFUND_PENDING:
+        try:
+            return request_refund_if_needed(order.id, _payment_gateway())
+        except PaymentProviderError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+    return order
+
+
+@app.post(
+    "/payments/stripe/webhook",
+    response_model=WebhookResult,
+    responses={400: {"description": "Invalid signature or event"}, 503: {"description": "Stripe unavailable"}},
+)
+async def stripe_webhook(
+    request: Request,
+    stripe_signature: Annotated[str | None, Header(alias="Stripe-Signature")] = None,
+) -> WebhookResult:
+    """Verify the untouched request body before applying a Stripe test event."""
+    if stripe_signature is None:
+        raise HTTPException(status_code=400, detail="Missing Stripe-Signature header")
+    gateway = _payment_gateway()
+    event = gateway.verify_webhook(await request.body(), stripe_signature)
+    try:
+        return process_stripe_event(event, gateway)
+    except PaymentProviderError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error

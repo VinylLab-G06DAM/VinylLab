@@ -1,3 +1,7 @@
+import hashlib
+import hmac
+import json
+import time
 from decimal import Decimal
 
 import pytest
@@ -5,6 +9,9 @@ from pydantic import ValidationError
 
 from desktop.order_desktop_api import app as desktop_app
 from models.order import DeliveryMethod, OrderCreate, PaymentMethod, money, request_hash
+from fastapi import HTTPException
+
+from models.payment import PaymentProviderError, StripeGateway, StripeSettings
 from movil.order_movil_api import app as mobile_app
 
 
@@ -66,6 +73,38 @@ def test_openapi_documents_mobile_and_admin_order_contracts():
     desktop = desktop_app.openapi()
     assert {"get", "post"} <= set(mobile["paths"]["/orders"])
     assert "post" in mobile["paths"]["/orders/{order_id}/cancel"]
+    assert "post" in mobile["paths"]["/orders/{order_id}/payment-session"]
+    assert "post" in mobile["paths"]["/payments/stripe/webhook"]
     assert "put" in desktop["paths"]["/orders/{order_id}/fulfillment"]
     assert "put" in desktop["paths"]["/orders/{order_id}/payment"]
     assert "OrderCreate" in mobile["components"]["schemas"]
+
+
+def test_stripe_configuration_accepts_only_test_mode(monkeypatch):
+    monkeypatch.setenv("VINYLLAB_STRIPE_SECRET_KEY", "sk_live_forbidden")
+    monkeypatch.setenv("VINYLLAB_STRIPE_PUBLISHABLE_KEY", "pk_live_forbidden")
+    monkeypatch.setenv("VINYLLAB_STRIPE_WEBHOOK_SECRET", "whsec_test")
+    with pytest.raises(PaymentProviderError, match="test secret key"):
+        StripeSettings.from_environment()
+
+    monkeypatch.setenv("VINYLLAB_STRIPE_SECRET_KEY", "sk_test_server")
+    monkeypatch.setenv("VINYLLAB_STRIPE_PUBLISHABLE_KEY", "pk_test_android")
+    settings = StripeSettings.from_environment()
+    assert settings.secret_key.startswith("sk_test_")
+    assert settings.publishable_key.startswith("pk_test_")
+
+
+def test_official_stripe_sdk_verifies_the_exact_signed_body():
+    secret = "whsec_unit_test"
+    gateway = StripeGateway(StripeSettings("sk_test_server", "pk_test_android", secret))
+    payload = json.dumps({
+        "id": "evt_signed", "type": "payment_intent.succeeded", "livemode": False,
+        "data": {"object": {"id": "pi_test"}},
+    }, separators=(",", ":")).encode()
+    timestamp = int(time.time())
+    digest = hmac.new(secret.encode(), f"{timestamp}.".encode() + payload, hashlib.sha256).hexdigest()
+    signature = f"t={timestamp},v1={digest}"
+
+    assert gateway.verify_webhook(payload, signature)["id"] == "evt_signed"
+    with pytest.raises(HTTPException, match="Invalid Stripe webhook signature"):
+        gateway.verify_webhook(payload + b" ", signature)

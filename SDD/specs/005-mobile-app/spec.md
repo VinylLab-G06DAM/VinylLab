@@ -78,12 +78,12 @@ caducidad o revocación solicita volver a entrar.
 - [ ] **CA-6:** Un pedido de recogida o envío nacional muestra los importes correctos, incluidos 5 EUR por envío nacional.
 - [x] **CA-7:** Confirmar un pedido válido descuenta stock; cancelarlo lo restituye una sola vez.
 - [x] **CA-8:** Las confirmaciones repetidas o simultáneas no duplican pedidos, cobros ni descuentos y no generan stock negativo.
-- [ ] **CA-9:** El pago en tienda y el pago online reflejan su estado real; el online solo se marca pagado tras la confirmación verificable de la pasarela.
+- [x] **CA-9:** El pago en tienda y el pago online reflejan su estado real; el online solo se marca pagado tras la confirmación verificable de la pasarela.
 - [x] **CA-10:** El cliente puede consultar únicamente sus pedidos y cancelar los permitidos.
 - [ ] **CA-11:** Las pantallas acordadas se comprueban frente al Figma y se documentan las diferencias aprobadas.
 - [ ] **CA-12:** Los flujos principales tienen pruebas y existe documentación para ejecutar la aplicación y sus dependencias.
 - [x] **CA-13:** Un pedido de recogida con pago en tienda puede prepararse antes del cobro; no se marca entregado hasta que esté pagado.
-- [ ] **CA-14:** Un pago online pendiente caduca a los 60 minutos y libera stock; un pago tardío se reembolsa sin reactivar el pedido.
+- [x] **CA-14:** Un pago online pendiente caduca a los 60 minutos y libera stock; un pago tardío se reembolsa sin reactivar el pedido.
 - [ ] **CA-15:** La administración requiere credenciales propias y sus endpoints rechazan sesiones de clientes.
 
 ## 7. Casos límite y errores

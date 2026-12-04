@@ -24,7 +24,7 @@
 - [x] T020 Implementar JWT y proteger perfiles según la spec 001.
 - [x] T021 Proteger reservas y datos compartidos frente a acceso no autorizado mediante JWT móvil y administrador.
 - [x] T022 Implementar persistencia transaccional y contratos de pedidos y stock.
-- [ ] T023 Integrar pago en tienda y la pasarela online elegida, con verificación e idempotencia.
+- [x] T023 Integrar pago en tienda y la pasarela online elegida, con verificación e idempotencia.
 - [ ] T024 Documentar los contratos, migración y configuración necesarios.
 
 Completado en la issue #36: esquema PostgreSQL de pedidos y líneas, migración
@@ -32,7 +32,16 @@ verificable de usuarios/vinilos, contratos móviles y administrativos, cálculo
 de precios y envío, aislamiento por cliente, idempotencia, carreras de stock y
 separación de preparación/pago. La verificación pasó 150 pruebas: 136 previas,
 4 de contrato de pedidos y 10 contra PostgreSQL real, incluidas carreras de
-confirmación y cancelación. T024 continúa abierta para la pasarela de T023.
+confirmación y cancelación.
+
+Completado en la fase de Stripe de pruebas: PaymentIntent por pedido sin datos
+de tarjeta en VinylLab, validación de firma e importe en webhooks, deduplicación
+de eventos, claves idempotentes en creación y devolución, caducidad atómica a
+los 60 minutos y reembolso del pago tardío sin reactivar el pedido. Las pruebas
+PostgreSQL distinguen `REFUND_PENDING` de `REFUNDED` y reproducen reintentos de
+webhook, caducidad y restitución única de stock. La configuración, el job y los
+flujos online/en tienda están en `docs/orders-api.md`; T024 permanece abierta
+para consolidar la documentación global del resto de clientes.
 
 ## Fase 4 — Aplicación Android
 

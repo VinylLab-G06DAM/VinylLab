@@ -109,6 +109,15 @@ class Order(BaseModel):
     shipping_cost: Decimal
     total: Decimal
     shipping_address: ShippingAddress | None
+    payment_expires_at: datetime | None
+    payment_expired_at: datetime | None
+    stripe_payment_intent_id: str | None
+    stripe_refund_id: str | None
+    paid_at: datetime | None
+    refund_requested_at: datetime | None
+    refunded_at: datetime | None
+    refund_failed_at: datetime | None
+    refund_failure_reason: str | None
     stock_restored_at: datetime | None
     cancelled_at: datetime | None
     created_at: datetime
@@ -247,15 +256,16 @@ def create_order(client: UserRecord, payload: OrderCreate) -> tuple[Order, bool]
         order_row = connection.execute(
             "INSERT INTO orders (client_id, idempotency_key, request_hash, delivery_method, payment_method, "
             "subtotal, shipping_cost, total, shipping_name, shipping_address, shipping_postal_code, "
-            "shipping_city, shipping_province, shipping_phone, shipping_country) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            "shipping_city, shipping_province, shipping_phone, shipping_country, payment_expires_at) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+            "CASE WHEN %s = 'ONLINE' THEN CURRENT_TIMESTAMP + INTERVAL '60 minutes' END) RETURNING id",
             (
                 client_id, payload.idempotency_key, fingerprint, payload.delivery_method.value,
                 payload.payment_method.value, subtotal, shipping_cost, total,
                 address.name if address else None, address.address if address else None,
                 address.postal_code if address else None, address.city if address else None,
                 address.province if address else None, address.phone if address else None,
-                address.country if address else None,
+                address.country if address else None, payload.payment_method.value,
             ),
         ).fetchone()
         order_id = order_row["id"]

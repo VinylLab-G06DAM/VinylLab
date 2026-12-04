@@ -4,3 +4,4 @@ pytest
 httpx
 PyJWT
 psycopg[binary]>=3.3,<4
+stripe==17.1.0

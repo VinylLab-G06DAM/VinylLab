@@ -16,6 +16,7 @@ from models.order import (
     update_fulfillment,
     update_payment,
 )
+from models.payment import expire_online_orders
 
 
 @asynccontextmanager
@@ -43,11 +44,13 @@ def introduction() -> dict[str, str]:
 
 @router.get("/orders", response_model=list[Order])
 def get_all_orders() -> list[Order]:
+    expire_online_orders()
     return list_orders()
 
 
 @router.get("/orders/{order_id}", response_model=Order, responses={404: {"description": "Order not found"}})
 def get_one_order(order_id: int) -> Order:
+    expire_online_orders()
     return get_order(order_id)
 
 
@@ -59,7 +62,7 @@ def put_fulfillment(order_id: int, payload: FulfillmentUpdate) -> Order:
 
 @router.put("/orders/{order_id}/payment", response_model=Order, responses=ORDER_ERRORS)
 def put_payment(order_id: int, payload: PaymentUpdate) -> Order:
-    """Record in-store payment/refund. Online payment requires the future provider callback."""
+    """Record in-store payment/refund. Online payment is confirmed only by a signed Stripe event."""
     return update_payment(order_id, payload.status)
 
 
