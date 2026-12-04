@@ -26,7 +26,8 @@ def verify_purchase_schema() -> None:
     with database_connection() as connection:
         result = connection.execute(
             "SELECT to_regclass('public.users') AS users, to_regclass('public.vinyls') AS vinyls, "
-            "to_regclass('public.orders') AS orders, to_regclass('public.order_lines') AS order_lines"
+            "to_regclass('public.orders') AS orders, to_regclass('public.order_lines') AS order_lines, "
+            "to_regclass('public.stripe_events') AS stripe_events"
         ).fetchone()
     missing = [name for name, value in result.items() if value is None]
     if missing:

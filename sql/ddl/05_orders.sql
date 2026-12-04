@@ -1,5 +1,5 @@
 -- VinylLab · DDL · 05 orders
--- Spec: SDD/specs/005-mobile-app (CA-7, CA-8, CA-10, CA-13)
+-- Spec: SDD/specs/005-mobile-app (CA-7, CA-8, CA-10, CA-13); online payment fields are added by 06.
 -- Requires 01_users.sql and 02_vinyls.sql.
 
 CREATE TABLE IF NOT EXISTS orders (

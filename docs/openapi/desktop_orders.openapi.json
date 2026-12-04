@@ -211,7 +211,7 @@
     "/orders/{order_id}/payment": {
       "put": {
         "summary": "Put Payment",
-        "description": "Record in-store payment/refund. Online payment requires the future provider callback.",
+        "description": "Record in-store payment/refund. Online payment is confirmed only by a signed Stripe event.",
         "operationId": "put_payment_orders__order_id__payment_put",
         "security": [
           {
@@ -410,6 +410,111 @@
               }
             ]
           },
+          "payment_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Expires At"
+          },
+          "payment_expired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Expired At"
+          },
+          "stripe_payment_intent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Payment Intent Id"
+          },
+          "stripe_refund_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stripe Refund Id"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "refund_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Requested At"
+          },
+          "refunded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded At"
+          },
+          "refund_failed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Failed At"
+          },
+          "refund_failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Failure Reason"
+          },
           "stock_restored_at": {
             "anyOf": [
               {
@@ -465,6 +570,15 @@
           "shipping_cost",
           "total",
           "shipping_address",
+          "payment_expires_at",
+          "payment_expired_at",
+          "stripe_payment_intent_id",
+          "stripe_refund_id",
+          "paid_at",
+          "refund_requested_at",
+          "refunded_at",
+          "refund_failed_at",
+          "refund_failure_reason",
           "stock_restored_at",
           "cancelled_at",
           "created_at",
@@ -622,13 +736,6 @@
           "type": {
             "type": "string",
             "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
           }
         },
         "type": "object",

@@ -1,6 +1,7 @@
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Barrier
 
@@ -12,9 +13,18 @@ from psycopg.rows import dict_row
 
 from desktop.order_desktop_api import app as desktop_app
 from models.auth import create_access_token
-from models.order import OrderCreate, cancel_order, create_order
+from models.order import OrderCreate, cancel_order, create_order, get_order
+from models.payment import (
+    ProviderPaymentIntent,
+    PaymentProviderError,
+    ProviderRefund,
+    create_payment_session,
+    expire_online_orders,
+    request_refund_if_needed,
+)
 from models.user import UserRecord
 from movil.order_movil_api import app as mobile_app
+import movil.order_movil_api as mobile_order_api
 from scripts.migrate_purchases import run_migration
 
 DATABASE_URL = os.environ.get("VINYLLAB_TEST_DATABASE_URL")
@@ -38,6 +48,7 @@ def purchase_schema():
         execute_sql(connection, "sql/ddl/01_users.sql")
         execute_sql(connection, "sql/ddl/02_vinyls.sql")
         execute_sql(connection, "sql/ddl/05_orders.sql")
+        execute_sql(connection, "sql/ddl/06_stripe_payments.sql")
     yield
 
 
@@ -48,7 +59,7 @@ def purchase_database(monkeypatch, purchase_schema):
         return
     monkeypatch.setenv("VINYLLAB_DATABASE_URL", DATABASE_URL)
     with psycopg.connect(DATABASE_URL, autocommit=True) as connection:
-        connection.execute("TRUNCATE order_lines, orders, vinyls, users RESTART IDENTITY CASCADE")
+        connection.execute("TRUNCATE stripe_events, order_lines, orders, vinyls, users RESTART IDENTITY CASCADE")
     yield
 
 
@@ -72,6 +83,56 @@ def payload(key: str = "checkout-0001", quantity: int = 1) -> dict:
         "items": [{"vinyl_id": 1, "quantity": quantity}],
         "delivery_method": "PICKUP",
         "payment_method": "IN_STORE",
+    }
+
+
+def online_payload(key: str = "online-0001", quantity: int = 1) -> dict:
+    return {**payload(key, quantity), "payment_method": "ONLINE"}
+
+
+class FakeStripeGateway:
+    publishable_key = "pk_test_vinyllab"
+
+    def __init__(self):
+        self.payment_intents = {}
+        self.intent_creations = 0
+        self.refund_creations = 0
+
+    def create_payment_intent(self, *, order_id, amount, idempotency_key):
+        self.intent_creations += 1
+        intent = ProviderPaymentIntent(f"pi_test_{order_id}", f"pi_test_{order_id}_secret", False)
+        self.payment_intents[intent.id] = intent
+        return intent
+
+    def retrieve_payment_intent(self, payment_intent_id):
+        return self.payment_intents[payment_intent_id]
+
+    def create_refund(self, *, order_id, payment_intent_id, idempotency_key):
+        self.refund_creations += 1
+        return ProviderRefund(f"re_test_{order_id}")
+
+    def verify_webhook(self, raw, signature):
+        if signature != "valid-test-signature":
+            raise HTTPException(status_code=400, detail="Invalid Stripe webhook signature")
+        return json.loads(raw)
+
+
+def stripe_event(event_id, event_type, value):
+    return {
+        "id": event_id,
+        "type": event_type,
+        "livemode": False,
+        "data": {"object": value},
+    }
+
+
+def succeeded_payment(order, intent_id):
+    return {
+        "id": intent_id,
+        "status": "succeeded",
+        "currency": "eur",
+        "amount_received": int(round(order["total"] * 100)),
+        "metadata": {"order_id": str(order["id"])},
     }
 
 
@@ -256,3 +317,153 @@ def test_current_json_migration_is_repeatable_and_verifiable(tmp_path):
     }))
     with pytest.raises(RuntimeError, match="after orders"):
         run_migration(users, vinyls, apply=True)
+
+
+def test_online_session_is_idempotent_and_exposes_no_card_data(mobile_orders, monkeypatch):
+    gateway = FakeStripeGateway()
+    monkeypatch.setattr(mobile_order_api, "get_payment_gateway", lambda: gateway)
+    order = mobile_orders.post("/orders", json=online_payload()).json()
+
+    first = mobile_orders.post(f"/orders/{order['id']}/payment-session")
+    second = mobile_orders.post(f"/orders/{order['id']}/payment-session")
+
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json()
+    assert first.json()["publishable_key"].startswith("pk_test_")
+    assert first.json()["client_secret"].startswith("pi_test_")
+    assert gateway.intent_creations == 1
+    serialized = json.dumps(first.json()).lower()
+    assert "card_number" not in serialized and "cvc" not in serialized
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as connection:
+        columns = connection.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'orders'"
+        ).fetchall()
+        assert not {"card_number", "card_cvc", "card_expiry"} & {row["column_name"] for row in columns}
+
+
+def test_only_valid_test_webhook_marks_online_order_paid(mobile_orders, monkeypatch):
+    gateway = FakeStripeGateway()
+    monkeypatch.setattr(mobile_order_api, "get_payment_gateway", lambda: gateway)
+    order = mobile_orders.post("/orders", json=online_payload()).json()
+    session = mobile_orders.post(f"/orders/{order['id']}/payment-session").json()
+    event = stripe_event("evt_payment_1", "payment_intent.succeeded", succeeded_payment(order, session["client_secret"].split("_secret")[0]))
+
+    invalid = mobile_orders.post(
+        "/payments/stripe/webhook", json=event, headers={"Stripe-Signature": "invalid"}
+    )
+    assert invalid.status_code == 400
+    assert mobile_orders.get(f"/orders/{order['id']}").json()["payment_status"] == "PENDING"
+
+    accepted = mobile_orders.post(
+        "/payments/stripe/webhook", json=event, headers={"Stripe-Signature": "valid-test-signature"}
+    )
+    duplicate = mobile_orders.post(
+        "/payments/stripe/webhook", json=event, headers={"Stripe-Signature": "valid-test-signature"}
+    )
+    assert accepted.json() == {"received": True, "duplicate": False}
+    assert duplicate.json() == {"received": True, "duplicate": True}
+    assert mobile_orders.get(f"/orders/{order['id']}").json()["payment_status"] == "PAID"
+
+
+def test_expiry_restores_stock_once_and_late_payment_is_refunded_once(mobile_orders, monkeypatch):
+    gateway = FakeStripeGateway()
+    monkeypatch.setattr(mobile_order_api, "get_payment_gateway", lambda: gateway)
+    order = mobile_orders.post("/orders", json=online_payload()).json()
+    session = mobile_orders.post(f"/orders/{order['id']}/payment-session").json()
+    intent_id = session["client_secret"].split("_secret")[0]
+    expired_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+    with psycopg.connect(DATABASE_URL) as connection:
+        connection.execute("UPDATE orders SET payment_expires_at = %s WHERE id = %s", (expired_at, order["id"]))
+
+    assert expire_online_orders(now=datetime.now(timezone.utc)) == 1
+    assert expire_online_orders(now=datetime.now(timezone.utc)) == 0
+    expired = mobile_orders.get(f"/orders/{order['id']}").json()
+    assert expired["fulfillment_status"] == "CANCELLED"
+    assert expired["payment_status"] == "CANCELLED"
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as connection:
+        assert connection.execute("SELECT stock FROM vinyls WHERE id = 1").fetchone()["stock"] == 5
+
+    event = stripe_event("evt_late_1", "payment_intent.succeeded", succeeded_payment(order, intent_id))
+    first = mobile_orders.post(
+        "/payments/stripe/webhook", json=event, headers={"Stripe-Signature": "valid-test-signature"}
+    )
+    retry = mobile_orders.post(
+        "/payments/stripe/webhook", json=event, headers={"Stripe-Signature": "valid-test-signature"}
+    )
+    assert first.status_code == retry.status_code == 200
+    assert gateway.refund_creations == 1
+    refund_pending = mobile_orders.get(f"/orders/{order['id']}").json()
+    assert refund_pending["fulfillment_status"] == "CANCELLED"
+    assert refund_pending["payment_status"] == "REFUND_PENDING"
+    assert refund_pending["refund_requested_at"] is not None
+    assert refund_pending["refunded_at"] is None
+
+    refund_event = stripe_event("evt_refund_1", "refund.updated", {
+        "id": f"re_test_{order['id']}",
+        "payment_intent": intent_id,
+        "status": "succeeded",
+        "currency": "eur",
+        "amount": int(round(order["total"] * 100)),
+    })
+    confirmed = mobile_orders.post(
+        "/payments/stripe/webhook", json=refund_event, headers={"Stripe-Signature": "valid-test-signature"}
+    )
+    assert confirmed.status_code == 200
+    refunded = mobile_orders.get(f"/orders/{order['id']}").json()
+    assert refunded["payment_status"] == "REFUNDED"
+    assert refunded["refunded_at"] is not None
+    assert mobile_orders.post(f"/orders/{order['id']}/cancel").status_code == 200
+    assert gateway.refund_creations == 1
+
+
+def test_concurrent_online_cancellation_requests_one_refund(alice):
+    seed_user_and_vinyls(alice, stock=1)
+    gateway = FakeStripeGateway()
+    order = create_order(alice, OrderCreate.model_validate(online_payload()))[0]
+    create_payment_session(order.id, alice.id, gateway)
+    with psycopg.connect(DATABASE_URL) as connection:
+        connection.execute("UPDATE orders SET payment_status = 'PAID' WHERE id = %s", (order.id,))
+    barrier = Barrier(4)
+
+    def cancel_and_refund():
+        barrier.wait()
+        cancelled = cancel_order(order.id, alice.id)
+        return request_refund_if_needed(cancelled.id, gateway).payment_status.value
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        states = list(executor.map(lambda _: cancel_and_refund(), range(4)))
+    assert states == ["REFUND_PENDING"] * 4
+    assert gateway.refund_creations == 1
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as connection:
+        assert connection.execute("SELECT stock FROM vinyls WHERE id = 1").fetchone()["stock"] == 1
+
+
+def test_failed_refund_request_remains_retryable(alice):
+    seed_user_and_vinyls(alice, stock=1)
+    gateway = FakeStripeGateway()
+    order = create_order(alice, OrderCreate.model_validate(online_payload()))[0]
+    create_payment_session(order.id, alice.id, gateway)
+    with psycopg.connect(DATABASE_URL) as connection:
+        connection.execute("UPDATE orders SET payment_status = 'PAID' WHERE id = %s", (order.id,))
+    cancelled = cancel_order(order.id, alice.id)
+
+    original = gateway.create_refund
+    gateway.create_refund = lambda **_kwargs: (_ for _ in ()).throw(PaymentProviderError("temporary"))
+    with pytest.raises(PaymentProviderError, match="temporary"):
+        request_refund_if_needed(cancelled.id, gateway)
+    pending = get_order(cancelled.id, alice.id)
+    assert pending.payment_status.value == "REFUND_PENDING"
+    assert pending.refund_requested_at is None
+    assert pending.stripe_refund_id is None
+
+    gateway.create_refund = original
+    retried = request_refund_if_needed(cancelled.id, gateway)
+    assert retried.refund_requested_at is not None
+    assert retried.stripe_refund_id == f"re_test_{order.id}"
+
+
+def test_stripe_schema_migration_is_repeatable():
+    with psycopg.connect(DATABASE_URL, autocommit=True) as connection:
+        execute_sql(connection, "sql/ddl/06_stripe_payments.sql")
+        execute_sql(connection, "sql/ddl/06_stripe_payments.sql")
+        assert connection.execute("SELECT to_regclass('public.stripe_events')").fetchone()[0] == "stripe_events"
