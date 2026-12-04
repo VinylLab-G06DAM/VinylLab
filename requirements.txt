@@ -1,5 +1,6 @@
-fastAPI
+fastAPI==0.115.14
 uvicorn[standard]
 pytest
 httpx
 PyJWT
+psycopg[binary]>=3.3,<4

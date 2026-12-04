@@ -16,6 +16,7 @@ The baseline scope covers the **Database (PostgreSQL)**, the **RESTful API (Fast
   - Business validation rules (such as reservation slot control) and standard HTTP/JSON conventions.
   - Technical documentation and an exported API test collection / OpenAPI specification.
   - Android client for the record and service catalogs, account and personal reservations (feature 005).
+  - PostgreSQL order and order-line persistence, authenticated personal order APIs and atomic stock control (feature 005, issue #36).
 - **Out of Scope (Current Phase):**
   - Building the Desktop Admin Web UI.
 
@@ -56,6 +57,9 @@ The FastAPI backend acts as the single API serving two clients: **Mobile (Client
    - **Desktop:** Consult the daily agenda, search/filter reservations by date or client, and create, modify, or delete reservations.
 4. **Slot Control & Consistency (Shared Rule)**
    - Implement a centralized validation rule in the API (and database constraints/transactions where applicable) to verify time-slot availability and **prevent simultaneous double reservations**.
+5. **Orders & Transactional Stock**
+   - Mobile clients confirm, list and cancel only their own orders. PostgreSQL calculates totals, charges 5 EUR for Spanish delivery and locks stock rows so concurrent checkouts cannot oversell.
+   - Administrative order routes keep payment and fulfillment state independent; delivery requires a recorded payment.
 
 ### API Format & Standards
 

@@ -23,9 +23,16 @@
 
 - [x] T020 Implementar JWT y proteger perfiles según la spec 001.
 - [x] T021 Proteger reservas y datos compartidos frente a acceso no autorizado mediante JWT móvil y administrador.
-- [ ] T022 Implementar persistencia transaccional y contratos de pedidos y stock.
+- [x] T022 Implementar persistencia transaccional y contratos de pedidos y stock.
 - [ ] T023 Integrar pago en tienda y la pasarela online elegida, con verificación e idempotencia.
 - [ ] T024 Documentar los contratos, migración y configuración necesarios.
+
+Completado en la issue #36: esquema PostgreSQL de pedidos y líneas, migración
+verificable de usuarios/vinilos, contratos móviles y administrativos, cálculo
+de precios y envío, aislamiento por cliente, idempotencia, carreras de stock y
+separación de preparación/pago. La verificación pasó 150 pruebas: 136 previas,
+4 de contrato de pedidos y 10 contra PostgreSQL real, incluidas carreras de
+confirmación y cancelación. T024 continúa abierta para la pasarela de T023.
 
 ## Fase 4 — Aplicación Android
 

@@ -75,6 +75,11 @@ Then open in your browser:
 - API root: http://127.0.0.1:8000/
 - Interactive API docs (Swagger UI): http://127.0.0.1:8000/docs
 
+La fase de pedidos usa PostgreSQL y aplicaciones FastAPI separadas para móvil
+y administración. Consulta [docs/orders-api.md](docs/orders-api.md) para crear
+el esquema, migrar y verificar los datos actuales, arrancar las APIs y consumir
+sus contratos.
+
 ### 6. Run the Tests
 
 From the project root, with the virtual environment activated:
@@ -83,7 +88,16 @@ From the project root, with the virtual environment activated:
 python -m pytest
 ```
 
-Tests use a temporary JSON file, so the data in `ddbb/` is never modified.
+Las pruebas históricas usan JSON temporal, por lo que `ddbb/` no se modifica.
+Las pruebas transaccionales de pedidos requieren una base PostgreSQL desechable:
+
+```powershell
+$env:VINYLLAB_TEST_DATABASE_URL = "postgresql://postgres:password@127.0.0.1:5432/vinyllab_test"
+python -m pytest
+```
+
+La suite crea las tablas que falten y vacía las tablas de esa base; nunca se
+debe apuntar `VINYLLAB_TEST_DATABASE_URL` a un entorno compartido o real.
 
 ### 7. Deactivate the Virtual Environment
 
