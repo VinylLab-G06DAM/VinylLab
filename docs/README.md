@@ -13,6 +13,8 @@ Especificaciones exportadas de cada API. FastAPI también las sirve en vivo en `
 | `openapi/desktop_services.openapi.json` | `desktop.service_desktop_api:app` |
 | `openapi/movil_reservations.openapi.json` | `movil.reservation_movil_api:app` |
 | `openapi/desktop_reservations.openapi.json` | `desktop.reservation_desktop_api:app` |
+| `openapi/movil_orders.openapi.json` | `movil.order_movil_api:app` |
+| `openapi/desktop_orders.openapi.json` | `desktop.order_desktop_api:app` |
 
 Para regenerarlas tras cambiar endpoints:
 
@@ -20,7 +22,7 @@ Para regenerarlas tras cambiar endpoints:
 python -c "import json; from movil.user_movil_api import app; open('docs/openapi/movil_users.openapi.json','w',encoding='utf-8').write(json.dumps(app.openapi(), indent=2, ensure_ascii=False) + '\n')"
 ```
 
-Las APIs móviles de usuarios y reservas y las cuatro APIs desktop requieren la misma clave
+Las APIs móviles de usuarios, reservas y pedidos y las cinco APIs desktop requieren la misma clave
 `VINYLLAB_JWT_SECRET` (mínimo 32 bytes) en su entorno al arrancar. El login
 devuelve un Bearer JWT válido 60 minutos; cambiar la contraseña invalida los
 tokens anteriores. Las rutas de perfil y reservas exigen ese token.
@@ -32,6 +34,9 @@ $env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT"
 ```
 
 No incluyas la clave en el código ni la compartas.
+
+Los pedidos usan PostgreSQL y dos APIs adicionales. Sus contratos, migración,
+configuración, reglas de stock e idempotencia están en [orders-api.md](./orders-api.md).
 
 Las APIs desktop también requieren una cuenta administrativa. Define
 `VINYLLAB_ADMIN_FILE` con la ruta absoluta de un archivo **fuera del proyecto**
@@ -97,10 +102,12 @@ psql -d vinyllab -f sql/ddl/01_users.sql
 psql -d vinyllab -f sql/ddl/02_vinyls.sql
 psql -d vinyllab -f sql/ddl/03_services.sql
 psql -d vinyllab -f sql/ddl/04_reservations.sql
+psql -d vinyllab -f sql/ddl/05_orders.sql
 psql -d vinyllab -f sql/dml/01_users.sql
 psql -d vinyllab -f sql/dml/02_vinyls.sql
 psql -d vinyllab -f sql/dml/03_services.sql
 psql -d vinyllab -f sql/dml/04_reservations.sql
+psql -d vinyllab -f sql/dml/05_orders.sql
 ```
 
 `04_reservations.sql` necesita la extensión `btree_gist` (el script la crea) para la restricción `EXCLUDE` que impide solapes.

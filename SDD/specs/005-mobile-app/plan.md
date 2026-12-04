@@ -14,7 +14,7 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 - **Cliente:** React Native y Expo; Android como plataforma objetivo.
 - **Proyecto:** `mobile-app/`. Expo SecureStore conserva el JWT en Android, Safe Area Context adapta la interfaz a las barras del sistema y Expo Font carga Archivo, Archivo Black y Space Mono del Figma. Las imágenes se incluyen localmente y la app consulta los datos vigentes en las API.
 - **Backend:** Python, FastAPI y Pydantic; actualmente hay una aplicación por entidad.
-- **Persistencia actual:** JSON. No ofrece por sí solo transacciones seguras entre pedidos y stock.
+- **Persistencia actual:** cuenta, catálogo y reservas conservan el prototipo JSON; pedidos, líneas y el stock de compra usan PostgreSQL y transacciones. La migración verificable mantiene los datos actuales necesarios para comprar.
 - **Tests:** pytest para el backend y pruebas de los flujos principales de la app.
 - **Despliegue:** configurar las direcciones de API para emulador, dispositivo y entorno de despliegue; no usar `localhost` del dispositivo como si fuera el ordenador.
 
@@ -30,9 +30,9 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 
 ## 4. Modelo y consistencia
 
-- Incorporar pedidos, líneas y estados independientes de preparación y pago, con precios calculados por el servidor.
-- Confirmar, descontar y restituir stock de forma atómica e idempotente, incluso con procesos concurrentes y reintentos.
-- La persistencia JSON actual no garantiza esa atomicidad; usar PostgreSQL para los datos y operaciones que deban compartir transacciones. Diseñar una migración explícita que preserve los datos existentes y no active ventas hasta verificarse.
+- Incorporar pedidos, líneas y estados independientes de preparación y pago, con precios calculados por el servidor. Implementado para la issue #36.
+- Confirmar, descontar y restituir stock de forma atómica e idempotente, incluso con procesos concurrentes y reintentos. Implementado mediante bloqueos de fila y clave idempotente por cliente.
+- La persistencia JSON actual no garantiza esa atomicidad; PostgreSQL guarda pedidos, líneas y stock de compra. `scripts/migrate_purchases.py` copia y verifica usuarios y vinilos actuales sin habilitar ventas si difieren.
 - Proteger perfiles, reservas y pedidos usando la identidad autenticada. Revisar también el acceso a los mismos datos a través de desktop.
 
 ## 5. Contratos e integración
@@ -43,6 +43,7 @@ El diseño y las decisiones de compra se validarán antes de implementar.
 - Guardar la sesión en almacenamiento seguro del dispositivo; usar transporte seguro en despliegue.
 - Stripe debe confirmar pagos mediante notificaciones autenticadas y verificables; no confiar en el resultado comunicado solo por el cliente. La caducidad, los reintentos y los reembolsos deben ser duraderos e idempotentes.
 - Crear la cuenta administrativa mediante un comando local sin credenciales predeterminadas. Las cuatro APIs desktop comparten el archivo de credenciales protegido y la clave JWT; documentar la configuración y las adaptaciones necesarias para sus clientes.
+- Publicar los contratos de pedidos móviles y administrativos, incluidos estados, errores, importes e idempotencia, en `docs/orders-api.md` y OpenAPI.
 
 ## 6. Archivos afectados previstos
 
