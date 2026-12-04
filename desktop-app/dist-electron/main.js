@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, ipcMain } from "electron";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -36,6 +36,14 @@ app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     createWindow();
   }
+});
+ipcMain.handle("catalog:list-vinyls", async () => {
+  const response = await fetch("http://127.0.0.1:8000/vinyls");
+  if (!response.ok) {
+    throw new Error(`Vinyl API responded with ${response.status}`);
+  }
+  const data = await response.json();
+  return data;
 });
 app.whenReady().then(createWindow);
 export {
