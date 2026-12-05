@@ -46,7 +46,7 @@ function Fact({ label, value }) {
   );
 }
 
-function CatalogDetail({ item, vinyl, onReserve }) {
+function CatalogDetail({ item, vinyl, onReserve, onAddToCart, cartQuantity }) {
   if (!vinyl) {
     return (
       <View style={layout.inset}>
@@ -88,6 +88,13 @@ function CatalogDetail({ item, vinyl, onReserve }) {
         <Text style={item.stock <= 0 ? styles.soldOut : styles.stock}>
           {item.stock <= 0 ? "AGOTADO" : `${item.stock} ${item.stock === 1 ? "ejemplar disponible" : "ejemplares disponibles"}`}
         </Text>
+        {!!cartQuantity && <Text style={styles.inCart} accessibilityLiveRegion="polite">
+          {cartQuantity} {cartQuantity === 1 ? "unidad" : "unidades"} en la cesta
+        </Text>}
+        <Pressable onPress={() => onAddToCart(item)} style={[form.button, item.stock <= 0 && form.disabled]}
+          disabled={item.stock <= 0} accessibilityRole="button" accessibilityState={{ disabled: item.stock <= 0 }}>
+          <Text style={form.buttonText}>{item.stock <= 0 ? "SIN STOCK" : "AÑADIR A LA CESTA"}</Text>
+        </Pressable>
       </View>
     </>
   );
@@ -139,7 +146,7 @@ function VinylResults({ items, query, onQuery, genre, onGenre, sort, onSort, onS
   );
 }
 
-export default function CatalogScreen({ kind, selectedId, onSelect, onReserve }) {
+export default function CatalogScreen({ kind, selectedId, onSelect, onReserve, onAddToCart, onOpenCart, cartItems = [] }) {
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
@@ -168,6 +175,14 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
         </Pressable>
       ) : <PageHeading title={vinyl ? "DISCOS" : "SERVICIOS"}
         description={vinyl ? "CATÁLOGO DE VINILOS" : "SERVICIOS DISPONIBLES"} />}
+      {vinyl && cartItems.length > 0 && (
+        <View style={layout.inset}>
+          <Pressable onPress={onOpenCart} accessibilityRole="button" style={styles.cartLink}>
+            <Text style={styles.cartLinkText}>VER CESTA · {cartItems.reduce((sum, item) => sum + item.quantity, 0)}</Text>
+            <Icon name="arrow" />
+          </Pressable>
+        </View>
+      )}
       {!current && <LoadingStatus message={`Cargando ${detail ? "ficha" : "catálogo"}`} />}
       {current?.error && (
         <View style={[layout.inset, styles.state]}>
@@ -178,7 +193,8 @@ export default function CatalogScreen({ kind, selectedId, onSelect, onReserve })
         </View>
       )}
       {current?.data && (detail
-        ? <CatalogDetail item={current.data} vinyl={vinyl} onReserve={onReserve} />
+        ? <CatalogDetail item={current.data} vinyl={vinyl} onReserve={onReserve} onAddToCart={onAddToCart}
+          cartQuantity={vinyl ? cartItems.find((item) => item.vinyl_id === current.data.id)?.quantity : 0} />
         : (
           <View style={layout.inset}>
             {!current.data.length && <Text style={[layout.description, styles.state]} accessibilityLiveRegion="polite">
@@ -205,6 +221,8 @@ const styles = StyleSheet.create({
   filterSelected: { borderColor: color.red, backgroundColor: color.panel },
   resultsRow: { minHeight: 44, marginVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   order: { minHeight: 44, justifyContent: "center", alignItems: "flex-end" },
+  cartLink: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderColor: color.border },
+  cartLinkText: { color: color.ink, fontFamily: font.monoBold, fontSize: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   gridCard: { width: "48%", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", gap: 8, paddingTop: 0 },
   singleColumn: { width: "100%" },
@@ -215,6 +233,7 @@ const styles = StyleSheet.create({
   price: { color: color.ink, fontFamily: font.monoBold, fontSize: 13 },
   soldOut: { color: color.red, fontFamily: font.monoBold, fontSize: 12, marginTop: 6 },
   stock: { color: color.ink, fontFamily: font.mono, fontSize: 12, marginTop: 16 },
+  inCart: { color: color.success, fontFamily: font.monoBold, fontSize: 12, marginTop: 8 },
   vinylHero: { backgroundColor: color.ink, padding: 20, flexDirection: "row", alignItems: "center", gap: 16 },
   vinylCopy: { flex: 1, gap: 4 },
   vinylTitle: { color: color.paper, fontFamily: font.display, fontSize: 26, textTransform: "uppercase" },

@@ -15,7 +15,7 @@
 
 - [x] T010 Definir pruebas de sesión, acceso propio y acceso no autorizado (CA-1, CA-2).
 - [x] T011 Definir pruebas de catálogo y reservas (CA-3, CA-4).
-- [ ] T012 Definir pruebas de cesta, pedidos y tarifas (CA-5, CA-6, CA-10).
+- [x] T012 Definir pruebas de cesta, pedidos y tarifas (CA-5, CA-6, CA-10).
 - [ ] T013 Definir pruebas de stock, concurrencia, idempotencia y pagos (CA-7, CA-8, CA-9).
 - [x] T014 Definir comprobaciones visuales y pruebas de flujos principales (CA-11, CA-12).
 
@@ -50,7 +50,7 @@ para consolidar la documentación global del resto de clientes.
 - [x] T032 Implementar sesión, registro y perfil.
 - [x] T033 Implementar catálogos y detalles.
 - [x] T034 Implementar creación, consulta y cancelación de reservas propias.
-- [ ] T035 Implementar cesta, entrega, pago y consulta de pedidos.
+- [ ] T035 Implementar cesta, entrega, pago y consulta de pedidos. Cesta, entrega y preparación del pago listas; queda exponer la consulta de pedidos en Android.
 - [x] T036 Implementar errores, carga, estados vacíos y configuración de la API.
 
 ## Fase 5 — Validación y documentación

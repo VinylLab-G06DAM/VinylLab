@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run_environment_smoke:
-        description: "Crear datos ficticios y comprobar las cuatro APIs antes de compilar"
+        description: "Crear datos ficticios y comprobar las cinco APIs antes de compilar"
         required: true
         type: boolean
         default: true
@@ -51,6 +51,7 @@ jobs:
       EXPO_PUBLIC_SERVICE_API_URL: ${{ vars.ANDROID_SERVICE_API_URL }}
       EXPO_PUBLIC_USER_API_URL: ${{ vars.ANDROID_USER_API_URL }}
       EXPO_PUBLIC_RESERVATION_API_URL: ${{ vars.ANDROID_RESERVATION_API_URL }}
+      EXPO_PUBLIC_ORDER_API_URL: ${{ vars.ANDROID_ORDER_API_URL }}
       ANDROID_RELEASE_MANIFEST: .expo/android-release-manifest.json
       ANDROID_SMOKE_REPORT: .expo/team-smoke-report.json
     defaults:

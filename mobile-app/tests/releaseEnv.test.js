@@ -8,7 +8,7 @@ const validEnvironment = Object.fromEntries(RELEASE_URLS.map((name, index) => [
   name, `https://android-test.example/api-${index + 1}/`,
 ]));
 
-test("acepta exactamente las cuatro API HTTPS de la compilación Android", () => {
+test("acepta exactamente las cinco API HTTPS de la compilación Android", () => {
   assert.deepEqual(validateReleaseEnvironment(validEnvironment), Object.fromEntries(
     RELEASE_URLS.map((name, index) => [name, `https://android-test.example/api-${index + 1}`]),
   ));

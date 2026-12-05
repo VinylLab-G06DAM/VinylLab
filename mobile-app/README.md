@@ -1,7 +1,7 @@
 # VinylLab Android
 
-Aplicación Android con React Native y Expo. Incluye catálogos, cuenta y
-reservas. Consulta el [registro de diferencias con Figma](../SDD/specs/005-mobile-app/design-review.md)
+Aplicación Android con React Native y Expo. Incluye catálogos, cuenta,
+reservas, cesta y confirmación de pedidos. Consulta el [registro de diferencias con Figma](../SDD/specs/005-mobile-app/design-review.md)
 y la [configuración de seguridad de las APIs](../docs/README.md). La generación,
 instalación y aceptación de la APK del equipo se documentan en
 [ANDROID_RELEASE.md](./ANDROID_RELEASE.md).
@@ -22,7 +22,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Arranca estas cuatro APIs en terminales separadas. Para un emulador Android en
+Arranca estas cinco APIs en terminales separadas. Para un emulador Android en
 el mismo ordenador, usa `127.0.0.1`:
 
 ```powershell
@@ -46,6 +46,15 @@ $env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT" -MaskInput
 .\.venv\Scripts\python.exe -m uvicorn movil.reservation_movil_api:app --host 127.0.0.1 --port 8003
 ```
 
+La API de pedidos usa la misma clave JWT, PostgreSQL y, para probar el pago
+online, las credenciales de Stripe en modo de pruebas documentadas en
+[orders-api.md](../docs/orders-api.md):
+
+```powershell
+$env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT" -MaskInput
+.\.venv\Scripts\python.exe -m uvicorn movil.order_movil_api:app --host 127.0.0.1 --port 8004
+```
+
 En otra terminal:
 
 ```powershell
@@ -56,9 +65,9 @@ npm.cmd start
 
 Pulsa `a` para abrir el emulador Android, o escanea el QR con Expo Go.
 El valor predeterminado `10.0.2.2` corresponde al ordenador anfitrión desde el
-emulador Android. Para un teléfono físico, cambia los cuatro `--host` a
+emulador Android. Para un teléfono físico, cambia los cinco `--host` a
 `0.0.0.0` en una red de desarrollo confiable. Copia `.env.example` a
-`.env.local` y cambia las cuatro direcciones a la IP local del ordenador,
+`.env.local` y cambia las cinco direcciones a la IP local del ordenador,
 o define las variables antes de arrancar Expo:
 
 ```powershell
@@ -66,6 +75,7 @@ $env:EXPO_PUBLIC_VINYL_API_URL = "http://IP_DEL_ORDENADOR:8000"
 $env:EXPO_PUBLIC_SERVICE_API_URL = "http://IP_DEL_ORDENADOR:8001"
 $env:EXPO_PUBLIC_USER_API_URL = "http://IP_DEL_ORDENADOR:8002"
 $env:EXPO_PUBLIC_RESERVATION_API_URL = "http://IP_DEL_ORDENADOR:8003"
+$env:EXPO_PUBLIC_ORDER_API_URL = "http://IP_DEL_ORDENADOR:8004"
 npm.cmd start
 ```
 
@@ -73,32 +83,33 @@ El teléfono y el ordenador deben estar en la misma red. Si el firewall
 bloquea el acceso, limita la apertura de los puertos a esa red de desarrollo.
 
 Si el emulador no puede acceder a `10.0.2.2`, reenvía los puertos con ADB y
-reinicia Metro con `127.0.0.1` en las cuatro URL:
+reinicia Metro con `127.0.0.1` en las cinco URL:
 
 ```powershell
-8000..8003 | ForEach-Object { adb reverse "tcp:$_" "tcp:$_" }
+8000..8004 | ForEach-Object { adb reverse "tcp:$_" "tcp:$_" }
 ```
 
 ## Despliegue
 
-Define las cuatro URL públicas con HTTPS antes de generar la compilación Android.
+Define las cinco URL públicas con HTTPS antes de generar la compilación Android.
 Si el proxy da a cada API un prefijo distinto, inclúyelo en su URL base.
 Expo integra las variables `EXPO_PUBLIC_*` al empaquetar la app, así que
 deben contener solo las direcciones. Guarda `VINYLLAB_JWT_SECRET` en el servidor.
-El cliente exige HTTPS para las cuatro APIs en producción. Con las variables
+El cliente exige HTTPS para las cinco APIs en producción. Con las variables
 de despliegue ya configuradas, puedes comprobar el paquete JavaScript desde
 `mobile-app` con `npx.cmd expo export --platform android`. La exportación
 comprueba el empaquetado. La prueba contra el servidor se hace desde una
 compilación Android conectada al entorno de pruebas del equipo.
-Los catálogos pueden usarse sin cuenta. Perfil y reservas requieren JWT.
+Los catálogos y la cesta pueden usarse sin cuenta. Perfil, reservas y la
+confirmación de pedidos requieren JWT.
 La edición de perfil y las reservas usan la persistencia JSON del prototipo.
 El despliegue con escrituras concurrentes debe validarse con la persistencia
 transaccional definida en la spec antes de abrirlo a clientes reales.
 
 La acción `Android internal APK` es el canal acordado para pruebas instalables.
-Lee las cuatro URL HTTPS de variables del repositorio, ejecuta
+Lee las cinco URL HTTPS de variables del repositorio, ejecuta
 `npm run validate:release-env` y, en la ejecución de aceptación, recorre las
-cuatro APIs con datos ficticios mediante `npm run test:team-env`. Publica
+cinco APIs con datos ficticios mediante `npm run test:team-env`. Publica
 temporalmente la APK, su checksum, un manifiesto de configuración y el informe
 de la prueba. No existe una URL de respaldo: una variable ausente impide
 construir. Las pull requests ejecutan las pruebas, pero solo una ejecución
@@ -113,4 +124,4 @@ npm.cmd run test:ui
 
 Desde la raíz, ejecuta también `.\.venv\Scripts\python.exe -m pytest -q`.
 Las pruebas de interfaz simulan las APIs y las pruebas de Python comprueban
-sus contratos, el acceso a datos propios y los conflictos de reserva.
+sus contratos, el acceso a datos propios y los conflictos de reserva y stock.
