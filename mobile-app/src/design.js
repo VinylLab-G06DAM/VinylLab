@@ -28,6 +28,13 @@ const grooves = {
 export const cleaningArtwork = require("../assets/design/cleaning.png");
 
 export function Icon({ name }) {
+  if (name === "orders") {
+    return (
+      <View style={styles.icon} accessible={false} importantForAccessibility="no-hide-descendants">
+        <View style={styles.orderBag}><View style={styles.orderHandle} /></View>
+      </View>
+    );
+  }
   const [source, width, height] = icons[name];
   return (
     <View style={styles.icon} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -101,6 +108,9 @@ export const styles = StyleSheet.create({
   selectedNav: { borderTopColor: color.red },
   selectedSegment: { borderColor: color.red },
   icon: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  orderBag: { width: 18, height: 16, marginTop: 5, borderWidth: 1.5, borderColor: color.ink },
+  orderHandle: { position: "absolute", left: 4, top: -6, width: 7, height: 6, borderWidth: 1.5,
+    borderBottomWidth: 0, borderColor: color.ink, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   tabLabel: { fontFamily: font.mono, fontSize: 10, color: color.muted },
   selectedLabel: { color: color.ink },
 });

@@ -1,7 +1,9 @@
 # VinylLab Android
 
 Aplicación Android con React Native y Expo. Incluye catálogos, cuenta,
-reservas, cesta y confirmación de pedidos. Consulta el [registro de diferencias con Figma](../SDD/specs/005-mobile-app/design-review.md)
+reservas, cesta, confirmación e historial de pedidos propios. El historial permite
+abrir el detalle, consultar preparación y pago, y cancelar cuando la API lo admite;
+distingue el reembolso solicitado del confirmado. Consulta el [registro de diferencias con Figma](../SDD/specs/005-mobile-app/design-review.md)
 y la [configuración de seguridad de las APIs](../docs/README.md). La generación,
 instalación y aceptación de la APK del equipo se documentan en
 [ANDROID_RELEASE.md](./ANDROID_RELEASE.md).
@@ -100,8 +102,9 @@ de despliegue ya configuradas, puedes comprobar el paquete JavaScript desde
 `mobile-app` con `npx.cmd expo export --platform android`. La exportación
 comprueba el empaquetado. La prueba contra el servidor se hace desde una
 compilación Android conectada al entorno de pruebas del equipo.
-Los catálogos y la cesta pueden usarse sin cuenta. Perfil, reservas y la
-confirmación de pedidos requieren JWT.
+Los catálogos y la cesta pueden usarse sin cuenta. Perfil, reservas, confirmación
+e historial de pedidos requieren JWT. El cliente valida que cada pedido devuelto
+pertenezca a la identidad del token y la API aplica el mismo aislamiento.
 La edición de perfil y las reservas usan la persistencia JSON del prototipo.
 El despliegue con escrituras concurrentes debe validarse con la persistencia
 transaccional definida en la spec antes de abrirlo a clientes reales.
@@ -123,5 +126,7 @@ npm.cmd run test:ui
 ```
 
 Desde la raíz, ejecuta también `.\.venv\Scripts\python.exe -m pytest -q`.
-Las pruebas de interfaz simulan las APIs y las pruebas de Python comprueban
-sus contratos, el acceso a datos propios y los conflictos de reserva y stock.
+Las pruebas de interfaz simulan las APIs y cubren listado, detalle, cancelación,
+estados de reembolso, carga e historial vacío. Las pruebas del cliente comprueban
+además el rechazo de pedidos ajenos, acceso denegado y sesión caducada; las de
+Python verifican los contratos y los conflictos de reserva, stock y pago.

@@ -90,6 +90,11 @@ revisor debe instalar exactamente el artefacto de esa ejecución y completar:
    añadirlo y confirmar una recogida con pago en tienda.
 8. Repetir con envío, completar la dirección española y comprobar que la
    confirmación muestra 5 EUR de envío y el total devuelto por la API.
+9. Abrir **Mis pedidos**, comprobar el historial y entrar en el detalle. Verificar
+   líneas, subtotal, envío, total, modalidad, preparación y pago.
+10. Cancelar un pedido cancelable después de confirmar el diálogo. Si estaba
+    pagado, comprobar que primero indica **Reembolso solicitado** y que solo
+    muestra **Reembolso confirmado** cuando la API devuelve `REFUNDED`.
 
 ## Registro
 
@@ -97,7 +102,7 @@ revisor debe instalar exactamente el artefacto de esa ejecución y completar:
 |---|---|
 | Compilación local | Correcta el 4 de diciembre de 2026 con Expo SDK 58, `minSdk 24`, `compileSdk 37` y `targetSdk 36`. |
 | APK de verificación | 68.711.551 bytes; SHA-256 `911C1001AE7BDE3896DD291C1FBF16203566C4B5587EE1F3DF9D4C63A2A37F63`. Se generó con direcciones `android-test.example`, no operativas, y no se distribuye. |
-| Pruebas automatizadas | 21 pruebas del cliente y 9 de interfaz superadas; incluyen cesta, importes de API, conflicto de stock, sesión caducada, manifiesto, recorrido del entorno simulado y rechazo del secreto JWT. |
+| Pruebas automatizadas | 23 pruebas del cliente y 11 de interfaz superadas; incluyen cesta, importes de API, conflicto de stock, sesión caducada, listado y detalle de pedidos propios, cancelación, estados de reembolso, historial vacío, manifiesto, recorrido del entorno simulado y rechazo del secreto JWT. |
 | Bundle y secreto JWT | El bundle no contiene `VINYLLAB_JWT_SECRET`; la acción repite esta comprobación antes de publicar el artefacto. |
 | Commit y ejecución de Actions | Pendiente de subir el cambio y ejecutar el workflow con el entorno del equipo. |
 | Cinco URL HTTPS | El validador, el manifiesto y la prueba automática quedaron implementados; faltan los cinco valores reales del entorno. |
@@ -106,6 +111,7 @@ revisor debe instalar exactamente el artefacto de esa ejecución y completar:
 | Registro y perfil | Pendiente |
 | Crear, consultar y cancelar reserva | Pendiente |
 | Cesta y confirmar pedido | Pendiente |
+| Consultar detalle y cancelar pedido | Pendiente |
 | Resultado global | Compilación instalable y recorrido automático implementados; la aceptación desde la APK queda bloqueada hasta configurar las cinco URL del equipo. |
 
 Para un fallo se anotan: paso, usuario ficticio, respuesta HTTP sin token,
