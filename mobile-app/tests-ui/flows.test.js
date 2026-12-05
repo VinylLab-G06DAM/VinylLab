@@ -5,10 +5,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import App from "../App";
 import AccountScreen from "../src/AccountScreen";
 import CartScreen from "../src/CartScreen";
+import OrderScreen from "../src/OrderScreen";
 import ReservationScreen from "../src/ReservationScreen";
 import { removeCartItem, setCartQuantity } from "../src/cart";
 import { fetchCatalog } from "../src/catalogApi";
-import { createOrder, createPaymentSession } from "../src/orderApi";
+import { cancelOrder, createOrder, createPaymentSession, getOrder, listOrders } from "../src/orderApi";
 import { cancelReservation, createReservation, getProfile, listReservations, login, register, updateProfile } from "../src/personalApi";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true] }));
@@ -26,6 +27,7 @@ jest.mock("../src/personalApi", () => ({
 }));
 jest.mock("../src/orderApi", () => ({
   createOrder: jest.fn(), createPaymentSession: jest.fn(), createCheckoutKey: jest.fn(() => "android-ui-key"),
+  listOrders: jest.fn(), getOrder: jest.fn(), cancelOrder: jest.fn(),
 }));
 
 beforeEach(() => jest.clearAllMocks());
@@ -35,6 +37,18 @@ const user = { id: 1, name: "Ana", email: "ana@example.com" };
 const services = [{ id: 2, name: "Limpieza", price: 15, duration_minutes: 60 }];
 const booking = { id: 4, service_id: 2, reservation_date: "2099-12-05", starts_at: "10:00:00", ends_at: "11:00:00", status: "PENDING" };
 const vinyl = { id: 7, name: "Azul Profundo", author: "Marta Salas", price: 28, stock: 3, genre: "Jazz" };
+const sampleOrder = {
+  id: 41, client_id: user.id, idempotency_key: "android-ui-order-41",
+  delivery_method: "SHIPPING", payment_method: "ONLINE",
+  fulfillment_status: "PREPARING", payment_status: "PAID",
+  subtotal: 56, shipping_cost: 5, total: 61,
+  shipping_address: {
+    name: "Ana Pérez", address: "Carrer de la Música 1", postal_code: "08001", city: "Barcelona",
+    province: "Barcelona", phone: "600000000", country: "ES",
+  },
+  created_at: "2026-12-05T10:00:00Z", updated_at: "2026-12-05T10:00:00Z",
+  lines: [{ id: 71, vinyl_id: vinyl.id, vinyl_name: vinyl.name, quantity: 2, unit_price: 28, line_total: 56 }],
+};
 
 function CartHarness({ initialItems, session, onSessionExpired = jest.fn() }) {
   const [items, setItems] = React.useState(initialItems);
@@ -43,6 +57,12 @@ function CartHarness({ initialItems, session, onSessionExpired = jest.fn() }) {
     onRemove={(id) => setItems((current) => removeCartItem(current, id))} onReconcile={setItems}
     onBrowse={jest.fn()} onOpenAccount={jest.fn()} onSessionExpired={onSessionExpired}
     onOrderComplete={() => setItems([])} />;
+}
+
+function OrderHarness({ session, onSessionExpired = jest.fn() }) {
+  const [selectedId, setSelectedId] = React.useState(null);
+  return <OrderScreen session={session} selectedId={selectedId} onSelect={setSelectedId}
+    onOpenAccount={jest.fn()} onSessionExpired={onSessionExpired} />;
 }
 
 test("registro y login guardan la sesión devuelta por la API", async () => {
@@ -303,3 +323,52 @@ test("una sesión caducada vuelve al acceso y recupera la misma cesta al autenti
   expect(createOrder.mock.calls.map(([, body]) => body.idempotency_key)).toEqual(["android-ui-key", "android-ui-key"]);
   expect(createOrder.mock.calls[1][0]).toEqual(renewedSession);
 }, 15000);
+
+test("lista, abre y cancela un pedido mostrando preparación, pago y reembolso", async () => {
+  const session = { token: "test-token", user };
+  const refunded = {
+    ...sampleOrder, id: 42, idempotency_key: "android-ui-order-42", fulfillment_status: "CANCELLED",
+    payment_status: "REFUNDED", created_at: "2026-12-04T10:00:00Z",
+  };
+  listOrders.mockResolvedValue([refunded, sampleOrder]);
+  getOrder.mockImplementation(async (_session, id) => id === refunded.id ? refunded : sampleOrder);
+  cancelOrder.mockResolvedValue({ ...sampleOrder, fulfillment_status: "CANCELLED", payment_status: "REFUND_PENDING" });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await render(<OrderHarness session={session} />);
+
+  await screen.findByText("PEDIDO #41");
+  screen.getByText("Pago: Reembolso confirmado");
+  await fireEvent.press(screen.getByRole("button", { name: /Abrir pedido 41/ }));
+  await screen.findByRole("header", { name: "PEDIDO #41" });
+  screen.getByText("En preparación");
+  screen.getByText("Pagado");
+  screen.getByText(vinyl.name);
+  screen.getByText(/Productos: 56,00\s*€/);
+  screen.getByText(/Envío: 5,00\s*€/);
+  screen.getByText(/Total: 61,00\s*€/);
+  screen.getByText("Envío a España");
+  screen.getByText("Pago online");
+
+  await fireEvent.press(screen.getByRole("button", { name: "CANCELAR PEDIDO" }));
+  expect(alert).toHaveBeenCalledWith("Cancelar pedido", "¿Quieres cancelar el pedido #41?", expect.any(Array),
+    expect.objectContaining({ cancelable: true, onDismiss: expect.any(Function) }));
+  await act(async () => alert.mock.calls[0][2][1].onPress());
+  expect(cancelOrder).toHaveBeenCalledWith(session, 41);
+  const success = await screen.findByText("Pedido cancelado. Reembolso solicitado.");
+  expect(success.props.accessibilityLiveRegion).toBe("polite");
+  screen.getByText("Reembolso solicitado. Pendiente de confirmación de Stripe.");
+  expect(screen.queryByRole("button", { name: "CANCELAR PEDIDO" })).toBeNull();
+}, 15000);
+
+test("anuncia la carga y el historial vacío de pedidos", async () => {
+  const session = { token: "test-token", user };
+  let resolveOrders;
+  listOrders.mockReturnValue(new Promise((resolve) => { resolveOrders = resolve; }));
+  await render(<OrderHarness session={session} />);
+  const loading = screen.getByLabelText("Cargando pedidos");
+  expect(loading.props.accessibilityLiveRegion).toBe("polite");
+  expect(loading.props.accessibilityState).toEqual({ busy: true });
+  await act(async () => resolveOrders([]));
+  const empty = await screen.findByText("Todavía no tienes pedidos.");
+  expect(empty.props.accessibilityLiveRegion).toBe("polite");
+});

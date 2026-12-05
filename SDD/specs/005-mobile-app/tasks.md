@@ -50,7 +50,7 @@ para consolidar la documentación global del resto de clientes.
 - [x] T032 Implementar sesión, registro y perfil.
 - [x] T033 Implementar catálogos y detalles.
 - [x] T034 Implementar creación, consulta y cancelación de reservas propias.
-- [ ] T035 Implementar cesta, entrega, pago y consulta de pedidos. Cesta, entrega y preparación del pago listas; queda exponer la consulta de pedidos en Android.
+- [x] T035 Implementar cesta, entrega, pago y consulta de pedidos. La app expone el historial propio, detalle, estados independientes de preparación y pago, confirmación de cancelación y estados de reembolso solicitado y confirmado.
 - [x] T036 Implementar errores, carga, estados vacíos y configuración de la API.
 
 ## Fase 5 — Validación y documentación

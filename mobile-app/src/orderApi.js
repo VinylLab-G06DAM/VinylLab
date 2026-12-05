@@ -18,7 +18,7 @@ const fieldLabels = {
 };
 
 function messageFor(status, detail, sessionExpired) {
-  if (sessionExpired) return "La sesión ha caducado. Inicia sesión para continuar con la cesta.";
+  if (sessionExpired) return "La sesión ha caducado. Inicia sesión de nuevo.";
   const message = typeof detail === "object" && detail ? detail.message : detail;
   if (message === "Insufficient stock") {
     return detail.available > 0
@@ -29,6 +29,12 @@ function messageFor(status, detail, sessionExpired) {
   if (message === "Idempotency key was already used with a different payload") {
     return "La cesta cambió durante la confirmación. Revisa el pedido y vuelve a intentarlo.";
   }
+  if (message === "Delivered orders cannot be cancelled") {
+    return "El pedido ya fue entregado y no se puede cancelar. Actualiza su estado.";
+  }
+  if (message === "Order not found") {
+    return "No se encontró el pedido o no pertenece a tu cuenta.";
+  }
   if (status === 422 && Array.isArray(detail)) {
     const fields = detail.flatMap((issue) => (Array.isArray(issue?.loc) ? issue.loc : []))
       .filter((name) => typeof name === "string" && Object.hasOwn(fieldLabels, name))
@@ -36,10 +42,10 @@ function messageFor(status, detail, sessionExpired) {
     if (fields.length) return `Revisa estos campos: ${[...new Set(fields)].join(", ")}.`;
   }
   if (status === 400 || status === 422) return "Revisa los datos del pedido e inténtalo de nuevo.";
-  if (status === 403) return "No tienes permiso para confirmar este pedido.";
+  if (status === 403) return "No tienes permiso para acceder a este pedido.";
   if (status === 404) return "El pedido ya no está disponible. Actualiza la pantalla.";
-  if (status === 409) return "El pedido ha cambiado. Revisa la cesta e inténtalo de nuevo.";
-  if (status === 503) return "El pago online no está disponible ahora. El pedido se conserva para reintentar.";
+  if (status === 409) return "El pedido ha cambiado. Actualiza su estado e inténtalo de nuevo.";
+  if (status === 503) return "Stripe no está disponible ahora. El pedido se conserva; actualiza para comprobar el pago o reembolso.";
   return `No se pudo completar la operación (error ${status}). Inténtalo de nuevo.`;
 }
 
@@ -86,8 +92,12 @@ function validOrder(order, userId) {
   return order && Number.isInteger(order.id) && order.client_id === userId &&
     ["PICKUP", "SHIPPING"].includes(order.delivery_method) &&
     ["IN_STORE", "ONLINE"].includes(order.payment_method) &&
+    ["PENDING", "PREPARING", "READY", "DELIVERED", "CANCELLED"].includes(order.fulfillment_status) &&
+    ["PENDING", "PAID", "REFUND_PENDING", "REFUNDED", "CANCELLED"].includes(order.payment_status) &&
     validMoney(order.subtotal) && validMoney(order.shipping_cost) && validMoney(order.total) &&
-    Array.isArray(order.lines) && order.lines.every((line) => Number.isInteger(line.vinyl_id) &&
+    typeof order.created_at === "string" && Number.isFinite(Date.parse(order.created_at)) &&
+    Array.isArray(order.lines) && order.lines.every((line) => Number.isInteger(line.id) &&
+      Number.isInteger(line.vinyl_id) && typeof line.vinyl_name === "string" && line.vinyl_name &&
       Number.isInteger(line.quantity) && line.quantity > 0 && validMoney(line.unit_price) && validMoney(line.line_total));
 }
 
@@ -111,8 +121,36 @@ async function createPaymentSession(session, orderId) {
   return data;
 }
 
+async function listOrders(session, signal) {
+  const data = await request("/orders", { token: session.token, signal });
+  if (!Array.isArray(data) || data.some((order) => !validOrder(order, session.user.id))) {
+    throw new Error("La API ha devuelto pedidos inesperados.");
+  }
+  return data;
+}
+
+async function getOrder(session, orderId, signal) {
+  const data = await request(`/orders/${encodeURIComponent(orderId)}`, { token: session.token, signal });
+  if (!validOrder(data, session.user.id) || data.id !== orderId) {
+    throw new Error("La API ha devuelto un pedido inesperado.");
+  }
+  return data;
+}
+
+async function cancelOrder(session, orderId) {
+  const data = await request(`/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: "POST", token: session.token,
+  });
+  if (!validOrder(data, session.user.id) || data.id !== orderId || data.fulfillment_status !== "CANCELLED") {
+    throw new Error("La API no ha confirmado la cancelación. Actualiza el pedido antes de reintentar.");
+  }
+  return data;
+}
+
 function createCheckoutKey() {
   return `android-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-module.exports = { OrderApiError, createOrder, createPaymentSession, createCheckoutKey };
+module.exports = {
+  OrderApiError, createOrder, createPaymentSession, listOrders, getOrder, cancelOrder, createCheckoutKey,
+};

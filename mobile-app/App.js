@@ -10,6 +10,7 @@ import { SpaceMono_400Regular, SpaceMono_700Bold } from "@expo-google-fonts/spac
 import AccountScreen from "./src/AccountScreen";
 import CartScreen from "./src/CartScreen";
 import CatalogScreen from "./src/CatalogScreen";
+import OrderScreen from "./src/OrderScreen";
 import ReservationScreen from "./src/ReservationScreen";
 import { addCartItem, reconcileCart, removeCartItem, setCartQuantity } from "./src/cart";
 import { createCheckoutKey } from "./src/orderApi";
@@ -36,6 +37,7 @@ function HomeScreen({ session, onNavigate }) {
           ["services", "Explorar servicios"],
           ["vinyls", "Ver discos"],
           ["reservations", "Mis reservas"],
+          ["orders", "Mis pedidos"],
         ].map(([key, label]) => (
           <Pressable key={key} style={styles.shortcut} accessibilityRole="button" onPress={() => onNavigate(key)}>
             <Icon name={key} />
@@ -170,6 +172,12 @@ function MobileApp() {
     navigate("account");
   }
 
+  async function handleOrdersSessionExpired(expectedToken, notice) {
+    setReturnAfterLogin("orders");
+    await signOut(expectedToken, notice);
+    navigate("account");
+  }
+
   function finishOrder() {
     setCartItems([]);
     setCartNotice("");
@@ -178,7 +186,7 @@ function MobileApp() {
   }
 
   const darkStatus = kind === "home" || (kind === "account" && !session);
-  const personal = kind === "account" || kind === "reservations";
+  const personal = kind === "account" || kind === "reservations" || kind === "orders";
   return (
     <View style={layout.safe}>
       <StatusBar style={darkStatus ? "light" : "dark"} />
@@ -196,7 +204,7 @@ function MobileApp() {
           )}
           {!sessionLoading && kind === "account" && (
             <AccountScreen key={session?.token || "guest"} session={session} onSaveSession={saveAccount}
-              onLogout={signOut} onExplore={() => selectTab("vinyls")} />
+              onLogout={signOut} onExplore={() => selectTab("vinyls")} onOrders={() => navigate("orders")} />
           )}
           {!sessionLoading && kind === "reservations" && (
             <ReservationScreen key={session?.token || "guest"} session={session} selectedServiceId={bookingService}
@@ -210,7 +218,13 @@ function MobileApp() {
               onRemove={(vinylId) => setCartItems((current) => removeCartItem(current, vinylId))}
               onReconcile={reconcileCartItems} onBrowse={() => selectTab("vinyls")}
               onOpenAccount={() => { setReturnAfterLogin("cart"); navigate("account"); }}
-              onSessionExpired={handleCartSessionExpired} onOrderComplete={finishOrder} />
+              onSessionExpired={handleCartSessionExpired} onOrderComplete={finishOrder}
+              onViewOrders={() => navigate("orders")} />
+          )}
+          {!sessionLoading && kind === "orders" && (
+            <OrderScreen key={session?.token || "guest"} session={session} selectedId={selectedId} onSelect={setSelectedId}
+              onOpenAccount={() => { setReturnAfterLogin("orders"); navigate("account"); }}
+              onSessionExpired={handleOrdersSessionExpired} />
           )}
         </ScrollView>
         <Tabs items={tabs} selected={kind} onSelect={selectTab} navigation />

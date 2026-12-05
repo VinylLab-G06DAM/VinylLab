@@ -91,7 +91,7 @@ function validateAddress(address) {
 
 export default function CartScreen({
   items, session, checkoutKey, initialNotice, initialNoticeError = false, onClearNotice, onUpdateQuantity, onRemove,
-  onReconcile, onBrowse, onOpenAccount, onSessionExpired, onOrderComplete,
+  onReconcile, onBrowse, onOpenAccount, onSessionExpired, onOrderComplete, onViewOrders,
 }) {
   const [phase, setPhase] = useState("cart");
   const [delivery, setDelivery] = useState("PICKUP");
@@ -220,6 +220,9 @@ export default function CartScreen({
               ? "Pagarás en la tienda cuando recojas el pedido."
               : `Pago online pendiente en Stripe. La sesión de prueba está preparada hasta ${new Date(paymentSession.expires_at).toLocaleString("es-ES")}.`}
           </Text>
+          {onViewOrders && <Pressable onPress={onViewOrders} style={form.button} accessibilityRole="button">
+            <Text style={form.buttonText}>VER MIS PEDIDOS</Text>
+          </Pressable>}
           <Pressable onPress={onBrowse} style={form.button} accessibilityRole="button">
             <Text style={form.buttonText}>SEGUIR EXPLORANDO</Text>
           </Pressable>
