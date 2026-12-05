@@ -8,6 +8,7 @@ const API_NAMES = {
   services: "EXPO_PUBLIC_SERVICE_API_URL",
   users: "EXPO_PUBLIC_USER_API_URL",
   reservations: "EXPO_PUBLIC_RESERVATION_API_URL",
+  orders: "EXPO_PUBLIC_ORDER_API_URL",
 };
 
 function apiUrl(base, route) {
@@ -110,6 +111,8 @@ async function runTeamEnvironmentSmoke({ environment = process.env, fetchImpl = 
     .filter((item) => Number.isInteger(item?.id) && Number.isInteger(item?.duration_minutes) && item.duration_minutes > 0 && item.duration_minutes <= 600)
     .sort((left, right) => left.duration_minutes - right.duration_minutes)[0];
   if (!service) throw new Error("No hay un servicio activo reservable entre 1 y 600 minutos.");
+  const vinyl = vinyls.find((item) => Number.isInteger(item?.id) && Number.isInteger(item?.stock) && item.stock > 0);
+  if (!vinyl) throw new Error("No hay un disco activo con stock para probar una compra ficticia.");
 
   const registered = await requestJson(fetchImpl, apiUrl(urls[API_NAMES.users], "/users/register"), {
     method: "POST",
@@ -148,6 +151,32 @@ async function runTeamEnvironmentSmoke({ environment = process.env, fetchImpl = 
   );
   if (cancelled?.status !== "CANCELLED") throw new Error("La API no confirmó la cancelación.");
 
+  const order = await requestJson(fetchImpl, apiUrl(urls[API_NAMES.orders], "/orders"), {
+    method: "POST",
+    headers: bearer(token),
+    body: JSON.stringify({
+      idempotency_key: `android-smoke-${suffix}`,
+      items: [{ vinyl_id: vinyl.id, quantity: 1 }],
+      delivery_method: "PICKUP",
+      payment_method: "IN_STORE",
+    }),
+  }, [201]);
+  if (!Number.isInteger(order?.id) || order?.shipping_cost !== 0 || !Number.isFinite(order?.total)) {
+    throw new Error("La API de pedidos no devolvió los importes esperados.");
+  }
+  const orders = await requestJson(fetchImpl, apiUrl(urls[API_NAMES.orders], "/orders"), {
+    headers: bearer(token),
+  });
+  if (!Array.isArray(orders) || !orders.some((item) => item.id === order.id)) {
+    throw new Error("El pedido creado no apareció al consultar los pedidos propios.");
+  }
+  const cancelledOrder = await requestJson(fetchImpl, apiUrl(urls[API_NAMES.orders], `/orders/${order.id}/cancel`), {
+    method: "POST", headers: bearer(token),
+  });
+  if (cancelledOrder?.fulfillment_status !== "CANCELLED") {
+    throw new Error("La API no confirmó la cancelación del pedido.");
+  }
+
   return {
     schema_version: 1,
     issue: 35,
@@ -162,8 +191,12 @@ async function runTeamEnvironmentSmoke({ environment = process.env, fetchImpl = 
       login: "passed",
       profile: "passed",
       reservation_create_list_cancel: "passed",
+      order_create_list_cancel: "passed",
     },
-    test_data: { user_id: registered.id, reservation_id: created.id, final_status: cancelled.status },
+    test_data: {
+      user_id: registered.id, reservation_id: created.id, reservation_final_status: cancelled.status,
+      order_id: order.id, order_final_status: cancelledOrder.fulfillment_status,
+    },
   };
 }
 

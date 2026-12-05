@@ -1,10 +1,14 @@
 import React from "react";
 import { Alert } from "react-native";
+import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import App from "../App";
 import AccountScreen from "../src/AccountScreen";
+import CartScreen from "../src/CartScreen";
 import ReservationScreen from "../src/ReservationScreen";
+import { removeCartItem, setCartQuantity } from "../src/cart";
 import { fetchCatalog } from "../src/catalogApi";
+import { createOrder, createPaymentSession } from "../src/orderApi";
 import { cancelReservation, createReservation, getProfile, listReservations, login, register, updateProfile } from "../src/personalApi";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true] }));
@@ -20,6 +24,9 @@ jest.mock("../src/personalApi", () => ({
   changePassword: jest.fn(), listReservations: jest.fn(), createReservation: jest.fn(),
   cancelReservation: jest.fn(),
 }));
+jest.mock("../src/orderApi", () => ({
+  createOrder: jest.fn(), createPaymentSession: jest.fn(), createCheckoutKey: jest.fn(() => "android-ui-key"),
+}));
 
 beforeEach(() => jest.clearAllMocks());
 afterEach(() => jest.restoreAllMocks());
@@ -27,6 +34,16 @@ afterEach(() => jest.restoreAllMocks());
 const user = { id: 1, name: "Ana", email: "ana@example.com" };
 const services = [{ id: 2, name: "Limpieza", price: 15, duration_minutes: 60 }];
 const booking = { id: 4, service_id: 2, reservation_date: "2099-12-05", starts_at: "10:00:00", ends_at: "11:00:00", status: "PENDING" };
+const vinyl = { id: 7, name: "Azul Profundo", author: "Marta Salas", price: 28, stock: 3, genre: "Jazz" };
+
+function CartHarness({ initialItems, session, onSessionExpired = jest.fn() }) {
+  const [items, setItems] = React.useState(initialItems);
+  return <CartScreen items={items} session={session} checkoutKey="android-ui-key" initialNotice="Añadido a la cesta."
+    onClearNotice={jest.fn()} onUpdateQuantity={(id, quantity) => setItems((current) => setCartQuantity(current, id, quantity))}
+    onRemove={(id) => setItems((current) => removeCartItem(current, id))} onReconcile={setItems}
+    onBrowse={jest.fn()} onOpenAccount={jest.fn()} onSessionExpired={onSessionExpired}
+    onOrderComplete={() => setItems([])} />;
+}
 
 test("registro y login guardan la sesión devuelta por la API", async () => {
   const session = { token: "test-token", user };
@@ -159,4 +176,130 @@ test("un invitado consulta ambos catálogos y conserva el servicio elegido al in
   await fireEvent.press(screen.getByRole("button", { name: "INICIAR SESIÓN" }));
   await screen.findByText(/Limpieza · 60 min/);
   expect(listReservations).toHaveBeenCalledWith({ token: "test-token", user }, expect.anything());
+}, 15000);
+
+test("añade un vinilo a la cesta desde su ficha y permite volver a abrirla", async () => {
+  fetchCatalog.mockImplementation(async (kind, id) => {
+    if (kind !== "vinyls") return services;
+    return id == null ? [vinyl] : vinyl;
+  });
+  await render(<App />);
+  await fireEvent.press(screen.getByRole("tab", { name: "DISCOS" }));
+  await fireEvent.press(await screen.findByRole("button", { name: /Ver Azul Profundo/ }));
+  await fireEvent.press(await screen.findByRole("button", { name: "AÑADIR A LA CESTA" }));
+  await screen.findByRole("header", { name: "CESTA" });
+  await screen.findByText("Azul Profundo se ha añadido a la cesta.");
+  await fireEvent.press(screen.getByRole("button", { name: "SEGUIR COMPRANDO" }));
+  await screen.findByLabelText("Buscar por disco o artista");
+  await fireEvent.press(screen.getByRole("button", { name: "VER CESTA · 1" }));
+  await screen.findByRole("button", { name: "Quitar Azul Profundo de la cesta" });
+}, 15000);
+
+test("compra con envío, actualiza cantidades y muestra los importes devueltos por la API", async () => {
+  const session = { token: "test-token", user };
+  const initialItems = [{
+    vinyl_id: vinyl.id, name: vinyl.name, author: vinyl.author, unit_price: vinyl.price,
+    available_stock: vinyl.stock, quantity: 1,
+  }];
+  fetchCatalog.mockResolvedValue(vinyl);
+  createOrder.mockResolvedValue({
+    id: 12, client_id: user.id, delivery_method: "SHIPPING", payment_method: "ONLINE",
+    subtotal: 56, shipping_cost: 5, total: 61,
+    lines: [{ vinyl_id: vinyl.id, quantity: 2, unit_price: 28, line_total: 56 }],
+  });
+  createPaymentSession.mockResolvedValue({
+    order_id: 12, publishable_key: "pk_test_ui", client_secret: "pi_secret", expires_at: "2099-12-05T12:00:00Z",
+  });
+  await render(<CartHarness initialItems={initialItems} session={session} />);
+  await waitFor(() => expect(screen.queryByLabelText("Actualizando stock y precios")).toBeNull());
+  await fireEvent.press(screen.getByRole("button", { name: `Añadir una unidad de ${vinyl.name}` }));
+  await fireEvent.press(screen.getByRole("button", { name: "CONTINUAR A ENTREGA" }));
+  await fireEvent.press(screen.getByText("Envío a España"));
+  await fireEvent.changeText(screen.getByLabelText("Nombre y apellidos"), "Ana Pérez");
+  await fireEvent.changeText(screen.getByLabelText("Dirección"), "Carrer de la Música 1");
+  await fireEvent.changeText(screen.getByLabelText("Código postal"), "08001");
+  await fireEvent.changeText(screen.getByLabelText("Población"), "Barcelona");
+  await fireEvent.changeText(screen.getByLabelText("Provincia"), "Barcelona");
+  await fireEvent.changeText(screen.getByLabelText("Teléfono"), "600000000");
+  await fireEvent.press(screen.getByRole("button", { name: "CONFIRMAR PEDIDO" }));
+  const success = await screen.findByText("Pedido creado correctamente.");
+  expect(success.props.accessibilityLiveRegion).toBe("polite");
+  expect(createOrder).toHaveBeenCalledWith(session, {
+    idempotency_key: "android-ui-key",
+    items: [{ vinyl_id: vinyl.id, quantity: 2 }],
+    delivery_method: "SHIPPING",
+    payment_method: "ONLINE",
+    shipping_address: {
+      name: "Ana Pérez", address: "Carrer de la Música 1", postal_code: "08001", city: "Barcelona",
+      province: "Barcelona", phone: "600000000", country: "ES",
+    },
+  });
+  expect(createPaymentSession).toHaveBeenCalledWith(session, 12);
+  screen.getByText(/Productos: 56,00\s*€/);
+  screen.getByText(/Envío: 5,00\s*€/);
+  screen.getByText(/Total: 61,00\s*€/);
+}, 15000);
+
+test("un conflicto de stock conserva la cesta, actualiza el límite y reintenta con la misma clave", async () => {
+  const session = { token: "test-token", user };
+  const initialItems = [{
+    vinyl_id: vinyl.id, name: vinyl.name, author: vinyl.author, unit_price: vinyl.price,
+    available_stock: 2, quantity: 2,
+  }];
+  fetchCatalog.mockResolvedValueOnce({ ...vinyl, stock: 2 }).mockResolvedValue({ ...vinyl, stock: 1 });
+  createOrder.mockRejectedValueOnce(Object.assign(new Error("El stock ha cambiado: queda 1 unidad."), {
+    stockConflict: true, vinylId: vinyl.id, available: 1,
+  })).mockResolvedValue({
+    id: 13, client_id: user.id, delivery_method: "PICKUP", payment_method: "IN_STORE",
+    subtotal: 28, shipping_cost: 0, total: 28,
+    lines: [{ vinyl_id: vinyl.id, quantity: 1, unit_price: 28, line_total: 28 }],
+  });
+  await render(<CartHarness initialItems={initialItems} session={session} />);
+  await waitFor(() => expect(screen.queryByLabelText("Actualizando stock y precios")).toBeNull());
+  await fireEvent.press(screen.getByRole("button", { name: "CONTINUAR A ENTREGA" }));
+  await fireEvent.press(screen.getByRole("button", { name: "CONFIRMAR PEDIDO" }));
+  await screen.findByText("El stock ha cambiado: queda 1 unidad.");
+  await screen.findByText(/stock disponible ahora es 1/);
+  await fireEvent.press(screen.getByRole("button", { name: `Quitar una unidad de ${vinyl.name}` }));
+  await fireEvent.press(screen.getByRole("button", { name: "CONTINUAR A ENTREGA" }));
+  await fireEvent.press(screen.getByRole("button", { name: "CONFIRMAR PEDIDO" }));
+  await screen.findByText("Pedido creado correctamente.");
+  expect(createOrder).toHaveBeenCalledTimes(2);
+  expect(createOrder.mock.calls.map(([, body]) => body.idempotency_key)).toEqual(["android-ui-key", "android-ui-key"]);
+  expect(createOrder.mock.calls[1][1].items).toEqual([{ vinyl_id: vinyl.id, quantity: 1 }]);
+  expect(createPaymentSession).not.toHaveBeenCalled();
+}, 15000);
+
+test("una sesión caducada vuelve al acceso y recupera la misma cesta al autenticarse", async () => {
+  const expiredSession = { token: "expired-token", user };
+  const renewedSession = { token: "renewed-token", user };
+  SecureStore.getItemAsync.mockResolvedValueOnce(JSON.stringify(expiredSession));
+  fetchCatalog.mockImplementation(async (kind, id) => kind === "vinyls" ? (id == null ? [vinyl] : vinyl) : services);
+  login.mockResolvedValue(renewedSession);
+  createOrder.mockRejectedValueOnce(Object.assign(
+    new Error("La sesión ha caducado. Inicia sesión para continuar con la cesta."), { sessionExpired: true },
+  )).mockResolvedValue({
+    id: 14, client_id: user.id, delivery_method: "PICKUP", payment_method: "IN_STORE",
+    subtotal: 28, shipping_cost: 0, total: 28,
+    lines: [{ vinyl_id: vinyl.id, quantity: 1, unit_price: 28, line_total: 28 }],
+  });
+  await render(<App />);
+  await screen.findByText(/HOLA,/);
+  await fireEvent.press(screen.getByRole("tab", { name: "DISCOS" }));
+  await fireEvent.press(await screen.findByRole("button", { name: /Ver Azul Profundo/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "AÑADIR A LA CESTA" }));
+  await waitFor(() => expect(screen.queryByLabelText("Actualizando stock y precios")).toBeNull());
+  await fireEvent.press(screen.getByRole("button", { name: "CONTINUAR A ENTREGA" }));
+  await fireEvent.press(screen.getByRole("button", { name: "CONFIRMAR PEDIDO" }));
+  await screen.findByText("La sesión ha caducado. Inicia sesión para continuar con la cesta.");
+  await fireEvent.changeText(screen.getByLabelText("Correo electrónico"), user.email);
+  await fireEvent.changeText(screen.getByLabelText("Contraseña"), "test-password");
+  await fireEvent.press(screen.getByRole("button", { name: "INICIAR SESIÓN" }));
+  await screen.findByRole("header", { name: "CESTA" });
+  await waitFor(() => expect(screen.queryByLabelText("Actualizando stock y precios")).toBeNull());
+  await fireEvent.press(screen.getByRole("button", { name: "CONTINUAR A ENTREGA" }));
+  await fireEvent.press(screen.getByRole("button", { name: "CONFIRMAR PEDIDO" }));
+  await screen.findByText("Pedido creado correctamente.");
+  expect(createOrder.mock.calls.map(([, body]) => body.idempotency_key)).toEqual(["android-ui-key", "android-ui-key"]);
+  expect(createOrder.mock.calls[1][0]).toEqual(renewedSession);
 }, 15000);

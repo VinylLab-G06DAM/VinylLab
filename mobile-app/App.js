@@ -8,8 +8,11 @@ import { Archivo_400Regular, Archivo_700Bold } from "@expo-google-fonts/archivo"
 import { ArchivoBlack_400Regular } from "@expo-google-fonts/archivo-black";
 import { SpaceMono_400Regular, SpaceMono_700Bold } from "@expo-google-fonts/space-mono";
 import AccountScreen from "./src/AccountScreen";
+import CartScreen from "./src/CartScreen";
 import CatalogScreen from "./src/CatalogScreen";
 import ReservationScreen from "./src/ReservationScreen";
+import { addCartItem, reconcileCart, removeCartItem, setCartQuantity } from "./src/cart";
+import { createCheckoutKey } from "./src/orderApi";
 import { color, font, Icon, LoadingStatus, PageHeading, styles as layout, Tabs } from "./src/design";
 import form from "./src/formStyles";
 
@@ -52,7 +55,11 @@ function MobileApp() {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [sessionNotice, setSessionNotice] = useState("");
   const [bookingService, setBookingService] = useState(null);
-  const [returnToReservations, setReturnToReservations] = useState(false);
+  const [returnAfterLogin, setReturnAfterLogin] = useState(null);
+  const [cartItems, setCartItems] = useState([]);
+  const [cartNotice, setCartNotice] = useState("");
+  const [cartNoticeError, setCartNoticeError] = useState(false);
+  const [checkoutKey, setCheckoutKey] = useState(createCheckoutKey);
   const sessionRef = useRef(null);
   const storageQueue = useRef(Promise.resolve());
   const contentRef = useRef(null);
@@ -103,6 +110,7 @@ function MobileApp() {
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       if (selectedId !== null) setSelectedId(null);
+      else if (kind === "cart") navigate("vinyls");
       else if (kind !== "home") navigate("home");
       else return false;
       return true;
@@ -111,7 +119,7 @@ function MobileApp() {
   }, [kind, selectedId]);
 
   function selectTab(nextKind) {
-    setReturnToReservations(false);
+    setReturnAfterLogin(null);
     navigate(nextKind);
   }
 
@@ -122,15 +130,51 @@ function MobileApp() {
 
   async function saveAccount(next, expectedToken) {
     const saved = await persistSession(next, expectedToken);
-    if (saved && !expectedToken && returnToReservations) {
-      setReturnToReservations(false);
-      navigate("reservations");
+    if (saved && !expectedToken && returnAfterLogin) {
+      const destination = returnAfterLogin;
+      setReturnAfterLogin(null);
+      navigate(destination);
     }
   }
 
   async function signOut(expectedToken, notice = "") {
     const saved = await persistSession(null, expectedToken);
     if (saved && notice) setSessionNotice(notice);
+  }
+
+  function addToCart(vinyl) {
+    try {
+      setCartItems(addCartItem(cartItems, vinyl));
+      setCartNotice(`${vinyl.name} se ha añadido a la cesta.`);
+      setCartNoticeError(false);
+    } catch (failure) {
+      setCartNotice(failure.message);
+      setCartNoticeError(true);
+    }
+    navigate("cart");
+  }
+
+  function updateCartQuantity(vinylId, quantity) {
+    setCartItems((current) => setCartQuantity(current, vinylId, quantity));
+  }
+
+  function reconcileCartItems(items) {
+    setCartItems((current) => reconcileCart(current, items.map((item) => ({
+      id: item.vinyl_id, name: item.name, author: item.author, price: item.unit_price, stock: item.available_stock,
+    }))).items);
+  }
+
+  async function handleCartSessionExpired(expectedToken, notice) {
+    setReturnAfterLogin("cart");
+    await signOut(expectedToken, notice);
+    navigate("account");
+  }
+
+  function finishOrder() {
+    setCartItems([]);
+    setCartNotice("");
+    setCartNoticeError(false);
+    setCheckoutKey(createCheckoutKey());
   }
 
   const darkStatus = kind === "home" || (kind === "account" && !session);
@@ -147,7 +191,8 @@ function MobileApp() {
           {sessionLoading && personal && <LoadingStatus message="Cargando sesión" />}
           {kind === "home" && <HomeScreen session={session} onNavigate={selectTab} />}
           {(kind === "vinyls" || kind === "services") && (
-            <CatalogScreen kind={kind} selectedId={selectedId} onSelect={setSelectedId} onReserve={startBooking} />
+            <CatalogScreen kind={kind} selectedId={selectedId} onSelect={setSelectedId} onReserve={startBooking}
+              onAddToCart={addToCart} onOpenCart={() => navigate("cart")} cartItems={cartItems} />
           )}
           {!sessionLoading && kind === "account" && (
             <AccountScreen key={session?.token || "guest"} session={session} onSaveSession={saveAccount}
@@ -155,8 +200,17 @@ function MobileApp() {
           )}
           {!sessionLoading && kind === "reservations" && (
             <ReservationScreen key={session?.token || "guest"} session={session} selectedServiceId={bookingService}
-              onOpenAccount={() => { setReturnToReservations(true); navigate("account"); }} onLogout={signOut}
+              onOpenAccount={() => { setReturnAfterLogin("reservations"); navigate("account"); }} onLogout={signOut}
               onBookingFinished={() => setBookingService(null)} />
+          )}
+          {!sessionLoading && kind === "cart" && (
+            <CartScreen items={cartItems} session={session} checkoutKey={checkoutKey} initialNotice={cartNotice}
+              initialNoticeError={cartNoticeError}
+              onClearNotice={() => { setCartNotice(""); setCartNoticeError(false); }} onUpdateQuantity={updateCartQuantity}
+              onRemove={(vinylId) => setCartItems((current) => removeCartItem(current, vinylId))}
+              onReconcile={reconcileCartItems} onBrowse={() => selectTab("vinyls")}
+              onOpenAccount={() => { setReturnAfterLogin("cart"); navigate("account"); }}
+              onSessionExpired={handleCartSessionExpired} onOrderComplete={finishOrder} />
           )}
         </ScrollView>
         <Tabs items={tabs} selected={kind} onSelect={selectTab} navigation />

@@ -3,6 +3,7 @@ const RELEASE_URLS = [
   "EXPO_PUBLIC_SERVICE_API_URL",
   "EXPO_PUBLIC_USER_API_URL",
   "EXPO_PUBLIC_RESERVATION_API_URL",
+  "EXPO_PUBLIC_ORDER_API_URL",
 ];
 
 function createReleaseManifest(environment = process.env, metadata = {}) {

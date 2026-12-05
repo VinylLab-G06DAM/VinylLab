@@ -9,8 +9,8 @@ Seguimiento de la issue de despliegue derivada de [#30](https://github.com/Vinyl
 | Versión mínima | Android 7.0 (API 24), mínimo de Expo SDK 58. |
 | Canal de pruebas | Ejecución manual de `Android internal APK`; publica durante 14 días una APK `release`, su checksum, el manifiesto de URL y el informe de entorno. No se distribuye por Play Store. |
 | Responsable de compilación y entrega | Mantenedor de `mobile-app/` (`@YangpengNi` en esta entrega). |
-| Responsable de URL, proxy y certificado | Responsable de infraestructura del entorno de pruebas. Debe mantener las cuatro variables de repositorio y el certificado HTTPS. |
-| Responsable del JWT y APIs | Responsable de backend. Configura la misma `VINYLLAB_JWT_SECRET` privada en usuarios y reservas; nunca la entrega al cliente. |
+| Responsable de URL, proxy y certificado | Responsable de infraestructura del entorno de pruebas. Debe mantener las cinco variables de repositorio y el certificado HTTPS. |
+| Responsable del JWT y APIs | Responsable de backend. Configura la misma `VINYLLAB_JWT_SECRET` privada en usuarios, reservas y pedidos; nunca la entrega al cliente. |
 | Responsable de aceptación | Revisor de la issue: ejecuta el recorrido ficticio y completa el registro inferior. |
 
 La versión mínima procede del SDK fijado en `package.json`. Si se cambia Expo,
@@ -18,7 +18,7 @@ se debe revisar antes de volver a distribuir una APK.
 
 ## Configuración del entorno
 
-La acción lee cuatro variables de GitHub Actions. Sus valores son direcciones
+La acción lee cinco variables de GitHub Actions. Sus valores son direcciones
 públicas de configuración, no secretos, pero deben apuntar al entorno aislado
 del equipo y usar HTTPS. No se proporciona un valor por defecto para evitar
 generar por error una APK conectada a otro entorno.
@@ -29,6 +29,7 @@ generar por error una APK conectada a otro entorno.
 | `ANDROID_SERVICE_API_URL` | Pendiente de configurar por infraestructura | Bloquea la compilación |
 | `ANDROID_USER_API_URL` | Pendiente de configurar por infraestructura | Bloquea la compilación |
 | `ANDROID_RESERVATION_API_URL` | Pendiente de configurar por infraestructura | Bloquea la compilación |
+| `ANDROID_ORDER_API_URL` | Pendiente de configurar por infraestructura | Bloquea la compilación |
 
 Cada valor puede incluir el prefijo publicado por el proxy, por ejemplo
 `https://HOST_DEL_EQUIPO/vinyls`, pero el ejemplo no es una URL operativa. El
@@ -39,18 +40,18 @@ por ello solo contienen direcciones. `VINYLLAB_JWT_SECRET` vive en el servidor.
 ## Generar y descargar la APK
 
 1. En GitHub, abrir **Settings → Secrets and variables → Actions → Variables**
-   y definir las cuatro variables de la tabla.
+   y definir las cinco variables de la tabla.
 2. Abrir **Actions → Android internal APK → Run workflow** sobre la rama que se
    quiera probar. Mantener activada **Crear datos ficticios y comprobar las
-   cuatro APIs** para la ejecución de aceptación.
+   cinco APIs** para la ejecución de aceptación.
 3. La acción ejecuta las pruebas, valida HTTPS y realiza el recorrido automático
    de catálogos, registro, acceso, perfil y creación, listado y cancelación de
-   una reserva. Después genera el proyecto nativo y compila `app-release.apk`.
+   una reserva y un pedido ficticio. Después genera el proyecto nativo y compila `app-release.apk`.
 4. Descargar el artefacto `vinyllab-android-internal`, descomprimirlo y verificar
    que el SHA-256 coincide con `app-release.apk.sha256`.
 
 El artefacto incluye `android-release-manifest.json`, que registra el commit,
-la referencia y las cuatro URL integradas, y `team-smoke-report.json`, que
+la referencia y las cinco URL integradas, y `team-smoke-report.json`, que
 registra el resultado automático. Ninguno contiene la contraseña ficticia, el
 token ni la clave JWT. La cuenta ficticia permanece en el entorno para poder
 auditar la prueba y el responsable de backend puede eliminarla después.
@@ -70,12 +71,12 @@ adb install -r .\app-release.apk
 ```
 
 La APK es solo para datos ficticios. Tras terminar la prueba, se puede borrar
-desde Ajustes de Android. No compartirla fuera del equipo: contiene las cuatro
+desde Ajustes de Android. No compartirla fuera del equipo: contiene las cinco
 URL del entorno, aunque no contiene la clave JWT ni contraseñas.
 
 ## Recorrido de aceptación
 
-El informe automático demuestra que las cuatro APIs responden con la misma
+El informe automático demuestra que las cinco APIs responden con la misma
 configuración que se empaqueta. No sustituye el recorrido desde la APK: el
 revisor debe instalar exactamente el artefacto de esa ejecución y completar:
 
@@ -85,6 +86,10 @@ revisor debe instalar exactamente el artefacto de esa ejecución y completar:
 4. Crear una reserva futura, comprobarla en Próximas y cancelarla.
 5. Abrir Historial y comprobar que la reserva figura como Cancelada.
 6. Cerrar sesión y comprobar que Perfil y Reservas vuelven a exigir acceso.
+7. Añadir un disco a la cesta, modificar la cantidad y quitarlo; volver a
+   añadirlo y confirmar una recogida con pago en tienda.
+8. Repetir con envío, completar la dirección española y comprobar que la
+   confirmación muestra 5 EUR de envío y el total devuelto por la API.
 
 ## Registro
 
@@ -92,15 +97,16 @@ revisor debe instalar exactamente el artefacto de esa ejecución y completar:
 |---|---|
 | Compilación local | Correcta el 4 de diciembre de 2026 con Expo SDK 58, `minSdk 24`, `compileSdk 37` y `targetSdk 36`. |
 | APK de verificación | 68.711.551 bytes; SHA-256 `911C1001AE7BDE3896DD291C1FBF16203566C4B5587EE1F3DF9D4C63A2A37F63`. Se generó con direcciones `android-test.example`, no operativas, y no se distribuye. |
-| Pruebas automatizadas | 16 pruebas del cliente y 5 de interfaz superadas; incluyen validación del manifiesto, recorrido del entorno simulado y rechazo del secreto JWT. |
+| Pruebas automatizadas | 21 pruebas del cliente y 9 de interfaz superadas; incluyen cesta, importes de API, conflicto de stock, sesión caducada, manifiesto, recorrido del entorno simulado y rechazo del secreto JWT. |
 | Bundle y secreto JWT | El bundle no contiene `VINYLLAB_JWT_SECRET`; la acción repite esta comprobación antes de publicar el artefacto. |
 | Commit y ejecución de Actions | Pendiente de subir el cambio y ejecutar el workflow con el entorno del equipo. |
-| Cuatro URL HTTPS | El validador, el manifiesto y la prueba automática quedaron implementados; faltan los cuatro valores reales del entorno. |
+| Cinco URL HTTPS | El validador, el manifiesto y la prueba automática quedaron implementados; faltan los cinco valores reales del entorno. |
 | Android probado | Pendiente |
 | Catálogos | Pendiente |
 | Registro y perfil | Pendiente |
 | Crear, consultar y cancelar reserva | Pendiente |
-| Resultado global | Compilación instalable y recorrido automático implementados; la aceptación desde la APK queda bloqueada hasta configurar las cuatro URL del equipo. |
+| Cesta y confirmar pedido | Pendiente |
+| Resultado global | Compilación instalable y recorrido automático implementados; la aceptación desde la APK queda bloqueada hasta configurar las cinco URL del equipo. |
 
 Para un fallo se anotan: paso, usuario ficticio, respuesta HTTP sin token,
 resultado visible y si se reproduce después de reinstalar la APK.
