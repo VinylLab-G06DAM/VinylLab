@@ -21,10 +21,28 @@ La guía reproducible para preparar un ordenador nuevo, crear o arrancar un
 emulador, conectar un teléfono por USB y levantar PostgreSQL, las cinco APIs y
 Expo está en [docs/android-startup.md](../docs/android-startup.md).
 
-Desde la raíz del repositorio, el flujo habitual es:
+Con Python, Node.js, Docker Desktop y Android Studio/SDK instalados, normalmente
+basta con ejecutar este único comando desde la raíz del repositorio:
 
 ```powershell
 .\scripts\start_android_flow.ps1 -Target emulator
+```
+
+El script prepara las dependencias, arranca Docker y PostgreSQL, levanta las
+cinco APIs, crea o inicia el emulador y abre la aplicación mediante Expo. Si
+PowerShell bloquea la ejecución de scripts, habilítala solo para la consola
+actual y vuelve a arrancar el flujo:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\start_android_flow.ps1 -Target emulator
+```
+
+Para comprobar previamente que el ordenador cumple los requisitos sin iniciar
+ningún servicio:
+
+```powershell
+.\scripts\start_android_flow.ps1 -CheckOnly
 ```
 
 Para un teléfono con depuración USB autorizada:
