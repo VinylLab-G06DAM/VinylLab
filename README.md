@@ -81,6 +81,10 @@ Para el flujo completo de la app Android (las cinco APIs móviles, sus puertos
 8000–8004, variables de entorno y Expo), sigue
 [mobile-app/README.md](mobile-app/README.md).
 
+Para preparar y arrancar desde cero un emulador o teléfono USB, PostgreSQL, las
+cinco APIs y Expo con un único comando, sigue
+[docs/android-startup.md](docs/android-startup.md).
+
 La fase de pedidos usa PostgreSQL y aplicaciones FastAPI separadas para móvil
 y administración. Consulta [docs/orders-api.md](docs/orders-api.md) para crear
 el esquema, migrar y verificar los datos actuales, arrancar las APIs y consumir
