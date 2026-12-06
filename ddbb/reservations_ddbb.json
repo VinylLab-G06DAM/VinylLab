@@ -69,6 +69,16 @@
             "ends_at": "14:00:00",
             "status": "CONFIRMED",
             "notes": null
+        },
+        {
+            "id": 8,
+            "client_id": 1,
+            "service_id": 6,
+            "reservation_date": "2026-12-26",
+            "starts_at": "10:30:00",
+            "ends_at": "11:30:00",
+            "status": "PENDING",
+            "notes": null
         }
     ]
 }
