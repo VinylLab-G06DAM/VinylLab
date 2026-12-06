@@ -24,6 +24,9 @@ class VinylCreate(BaseModel):
     stock:        int = Field(default=0, ge=0);
     description:  str | None = Field(default=None, max_length=2000);
     label:        str | None = Field(default=None, max_length=100);
+    rental_price: float | None = Field(default=None, ge=0);
+    rental_days: int = Field(default=7, gt=0, le=30);
+    rental_available: bool = True;
 
     @field_validator("release_year")
     @classmethod

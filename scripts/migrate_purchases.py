@@ -1,6 +1,7 @@
 """Migrate and verify the current JSON users/vinyls required by PostgreSQL orders.
 
-Run the DDL scripts 01_users.sql, 02_vinyls.sql and 05_orders.sql first. The
+Run the DDL scripts 01_users.sql, 02_vinyls.sql, 05_orders.sql,
+06_stripe_payments.sql and 07_rentals.sql first. The
 default mode is read-only verification; pass --apply to upsert the current JSON
 records and then verify them in the same transaction.
 """
@@ -49,15 +50,19 @@ def migrate_current_data(connection, users: list[dict[str, Any]], vinyls: list[d
     for vinyl in vinyls:
         connection.execute(
             "INSERT INTO vinyls (id, name, author, price, is_active, genre, release_year, cover_url, "
-            "stock, description, label) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "stock, description, label, rental_price, rental_days, rental_available) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, author = EXCLUDED.author, "
             "price = EXCLUDED.price, is_active = EXCLUDED.is_active, genre = EXCLUDED.genre, "
             "release_year = EXCLUDED.release_year, cover_url = EXCLUDED.cover_url, stock = EXCLUDED.stock, "
-            "description = EXCLUDED.description, label = EXCLUDED.label",
+            "description = EXCLUDED.description, label = EXCLUDED.label, rental_price = EXCLUDED.rental_price, "
+            "rental_days = EXCLUDED.rental_days, rental_available = EXCLUDED.rental_available",
             (
                 vinyl["id"], vinyl["name"], vinyl["author"], Decimal(str(vinyl["price"])),
                 vinyl.get("is_active", True), vinyl.get("genre"), vinyl.get("release_year"),
                 vinyl.get("cover_url"), vinyl.get("stock", 0), vinyl.get("description"), vinyl.get("label"),
+                Decimal(str(vinyl["rental_price"])) if vinyl.get("rental_price") is not None else None,
+                vinyl.get("rental_days", 7), vinyl.get("rental_available", True),
             ),
         )
     connection.execute(
@@ -83,7 +88,8 @@ def verify_current_data(connection, users: list[dict[str, Any]], vinyls: list[di
             raise RuntimeError(f"PostgreSQL user {user['id']} does not match the current JSON data")
     for vinyl in vinyls:
         stored = connection.execute(
-            "SELECT id, name, author, price, is_active, genre, release_year, cover_url, stock, description, label "
+            "SELECT id, name, author, price, is_active, genre, release_year, cover_url, stock, description, label, "
+            "rental_price, rental_days, rental_available "
             "FROM vinyls WHERE id = %s",
             (vinyl["id"],),
         ).fetchone()
@@ -93,6 +99,9 @@ def verify_current_data(connection, users: list[dict[str, Any]], vinyls: list[di
             "is_active": vinyl.get("is_active", True), "genre": vinyl.get("genre"),
             "release_year": vinyl.get("release_year"), "cover_url": vinyl.get("cover_url"),
             "stock": vinyl.get("stock", 0), "description": vinyl.get("description"), "label": vinyl.get("label"),
+            "rental_price": Decimal(str(vinyl["rental_price"])).quantize(Decimal("0.01"))
+            if vinyl.get("rental_price") is not None else None,
+            "rental_days": vinyl.get("rental_days", 7), "rental_available": vinyl.get("rental_available", True),
         }
         if stored != expected:
             raise RuntimeError(f"PostgreSQL vinyl {vinyl['id']} does not match the current JSON data")
@@ -105,8 +114,12 @@ def run_migration(users_path: Path, vinyls_path: Path, *, apply: bool) -> dict[s
     verify_purchase_schema()
     with database_connection() as connection:
         if apply:
-            if connection.execute("SELECT EXISTS (SELECT 1 FROM orders) AS has_orders").fetchone()["has_orders"]:
-                raise RuntimeError("The data migration cannot be applied after orders have been created")
+            activity = connection.execute(
+                "SELECT EXISTS (SELECT 1 FROM orders) AS has_orders, "
+                "EXISTS (SELECT 1 FROM rentals) AS has_rentals"
+            ).fetchone()
+            if activity["has_orders"] or activity["has_rentals"]:
+                raise RuntimeError("The data migration cannot be applied after orders or rentals have been created")
             migrate_current_data(connection, users, vinyls)
         verified = verify_current_data(connection, users, vinyls)
     return {"mode": "apply-and-verify" if apply else "verify-only", **verified}

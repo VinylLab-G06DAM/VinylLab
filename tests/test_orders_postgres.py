@@ -49,6 +49,7 @@ def purchase_schema():
         execute_sql(connection, "sql/ddl/02_vinyls.sql")
         execute_sql(connection, "sql/ddl/05_orders.sql")
         execute_sql(connection, "sql/ddl/06_stripe_payments.sql")
+        execute_sql(connection, "sql/ddl/07_rentals.sql")
     yield
 
 
@@ -59,7 +60,7 @@ def purchase_database(monkeypatch, purchase_schema):
         return
     monkeypatch.setenv("VINYLLAB_DATABASE_URL", DATABASE_URL)
     with psycopg.connect(DATABASE_URL, autocommit=True) as connection:
-        connection.execute("TRUNCATE stripe_events, order_lines, orders, vinyls, users RESTART IDENTITY CASCADE")
+        connection.execute("TRUNCATE stripe_events, rentals, order_lines, orders, vinyls, users RESTART IDENTITY CASCADE")
     yield
 
 
@@ -70,9 +71,9 @@ def seed_user_and_vinyls(user, *, stock: int = 5):
             (user.id, user.name, user.email, user.password_hash),
         )
         connection.execute(
-            "INSERT INTO vinyls (id, name, author, price, is_active, stock) "
-            "VALUES (1, 'Kind of Blue', 'Miles Davis', 29.99, TRUE, %s), "
-            "(2, 'Inactive', 'Artist', 10.00, FALSE, 10)",
+            "INSERT INTO vinyls (id, name, author, price, is_active, stock, rental_price, rental_days, rental_available) "
+            "VALUES (1, 'Kind of Blue', 'Miles Davis', 29.99, TRUE, %s, 5.00, 7, TRUE), "
+            "(2, 'Inactive', 'Artist', 10.00, FALSE, 10, 4.00, 7, TRUE)",
             (stock,),
         )
 
@@ -467,3 +468,43 @@ def test_stripe_schema_migration_is_repeatable():
         execute_sql(connection, "sql/ddl/06_stripe_payments.sql")
         execute_sql(connection, "sql/ddl/06_stripe_payments.sql")
         assert connection.execute("SELECT to_regclass('public.stripe_events')").fetchone()[0] == "stripe_events"
+
+
+def test_rental_hold_is_idempotent_and_restores_stock_once(mobile_orders):
+    body = {"idempotency_key": "rental-0001", "vinyl_id": 1}
+    created = mobile_orders.post("/rentals", json=body)
+    retried = mobile_orders.post("/rentals", json=body)
+
+    assert created.status_code == 201
+    assert retried.status_code == 200
+    assert created.json()["id"] == retried.json()["id"]
+    assert created.json()["price"] == 5.0
+    assert created.json()["rental_days"] == 7
+    assert created.json()["status"] == "RESERVED"
+    assert mobile_orders.get("/rentals").json() == [created.json()]
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as connection:
+        assert connection.execute("SELECT stock FROM vinyls WHERE id = 1").fetchone()["stock"] == 4
+
+    cancelled = mobile_orders.post(f"/rentals/{created.json()['id']}/cancel")
+    repeated = mobile_orders.post(f"/rentals/{created.json()['id']}/cancel")
+    assert cancelled.status_code == 200
+    assert repeated.status_code == 200
+    assert cancelled.json()["status"] == "CANCELLED"
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as connection:
+        assert connection.execute("SELECT stock FROM vinyls WHERE id = 1").fetchone()["stock"] == 5
+
+
+def test_expired_rental_hold_releases_stock_once(mobile_orders):
+    created = mobile_orders.post("/rentals", json={"idempotency_key": "rental-expiry", "vinyl_id": 1}).json()
+    with psycopg.connect(DATABASE_URL) as connection:
+        connection.execute(
+            "UPDATE rentals SET hold_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE id = %s",
+            (created["id"],),
+        )
+
+    first = mobile_orders.get("/rentals").json()[0]
+    second = mobile_orders.get("/rentals").json()[0]
+    assert first["status"] == "EXPIRED"
+    assert second["status"] == "EXPIRED"
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as connection:
+        assert connection.execute("SELECT stock FROM vinyls WHERE id = 1").fetchone()["stock"] == 5

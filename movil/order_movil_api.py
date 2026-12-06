@@ -16,6 +16,7 @@ from models.payment import (
     process_stripe_event,
     request_refund_if_needed,
 )
+from models.rental import Rental, RentalCreate, cancel_rental, create_rental, get_rental, list_rentals
 from models.user import UserRecord
 
 
@@ -31,6 +32,10 @@ app = FastAPI(title="VinylLab Mobile - Orders API", version="0.1.0", lifespan=re
 ORDER_ERRORS = {
     404: {"description": "Order or vinyl not found"},
     409: {"description": "Stock conflict, invalid cancellation or idempotency key reuse"},
+}
+RENTAL_ERRORS = {
+    404: {"description": "Rental or vinyl not found"},
+    409: {"description": "Stock conflict, unavailable vinyl or invalid cancellation"},
 }
 
 
@@ -97,6 +102,34 @@ def cancel_my_order(order_id: int, current_user: Annotated[UserRecord, Depends(g
         except PaymentProviderError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
     return order
+
+
+@app.post("/rentals", response_model=Rental, status_code=201, responses=RENTAL_ERRORS)
+def reserve_rental(
+    payload: RentalCreate,
+    response: Response,
+    current_user: Annotated[UserRecord, Depends(get_current_user)],
+) -> Rental:
+    """Reserve one rentable copy for 48 hours; identical retries return the original hold."""
+    rental, created = create_rental(current_user, payload)
+    if not created:
+        response.status_code = 200
+    return rental
+
+
+@app.get("/rentals", response_model=list[Rental])
+def get_my_rentals(current_user: Annotated[UserRecord, Depends(get_current_user)]) -> list[Rental]:
+    return list_rentals(current_user.id)
+
+
+@app.get("/rentals/{rental_id}", response_model=Rental, responses=RENTAL_ERRORS)
+def get_my_rental(rental_id: int, current_user: Annotated[UserRecord, Depends(get_current_user)]) -> Rental:
+    return get_rental(rental_id, current_user.id)
+
+
+@app.post("/rentals/{rental_id}/cancel", response_model=Rental, responses=RENTAL_ERRORS)
+def cancel_my_rental(rental_id: int, current_user: Annotated[UserRecord, Depends(get_current_user)]) -> Rental:
+    return cancel_rental(rental_id, current_user.id)
 
 
 @app.post(

@@ -49,9 +49,10 @@ para consolidar la documentación global del resto de clientes.
 - [ ] T031 Implementar navegación, estilos y estados accesibles conforme al Figma.
 - [x] T032 Implementar sesión, registro y perfil.
 - [x] T033 Implementar catálogos y detalles.
-- [x] T034 Implementar creación, consulta y cancelación de reservas propias.
+- [x] T034 Implementar creación, listado, detalle y cancelación de reservas propias.
 - [x] T035 Implementar cesta, entrega, pago y consulta de pedidos. La app expone el historial propio, detalle, estados independientes de preparación y pago, confirmación de cancelación y estados de reembolso solicitado y confirmado.
 - [x] T036 Implementar errores, carga, estados vacíos y configuración de la API.
+- [x] T037 Implementar calendario mensual seleccionable y alquiler de vinilos con reserva transaccional de 48 horas, consulta, cancelación y restitución idempotente de stock.
 
 ## Fase 5 — Validación y documentación
 

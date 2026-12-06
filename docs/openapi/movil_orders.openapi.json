@@ -251,6 +251,181 @@
         }
       }
     },
+    "/rentals": {
+      "get": {
+        "summary": "Get My Rentals",
+        "operationId": "get_my_rentals_rentals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Rental"
+                  },
+                  "type": "array",
+                  "title": "Response Get My Rentals Rentals Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Reserve Rental",
+        "description": "Reserve one rentable copy for 48 hours; identical retries return the original hold.",
+        "operationId": "reserve_rental_rentals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rental"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rental or vinyl not found"
+          },
+          "409": {
+            "description": "Stock conflict, unavailable vinyl or invalid cancellation"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/rentals/{rental_id}": {
+      "get": {
+        "summary": "Get My Rental",
+        "operationId": "get_my_rental_rentals__rental_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rental_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rental Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rental"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rental or vinyl not found"
+          },
+          "409": {
+            "description": "Stock conflict, unavailable vinyl or invalid cancellation"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rentals/{rental_id}/cancel": {
+      "post": {
+        "summary": "Cancel My Rental",
+        "operationId": "cancel_my_rental_rentals__rental_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rental_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rental Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rental"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rental or vinyl not found"
+          },
+          "409": {
+            "description": "Stock conflict, unavailable vinyl or invalid cancellation"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/payments/stripe/webhook": {
       "post": {
         "summary": "Stripe Webhook",
@@ -717,6 +892,124 @@
           "CANCELLED"
         ],
         "title": "PaymentStatus"
+      },
+      "Rental": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "client_id": {
+            "type": "integer",
+            "title": "Client Id"
+          },
+          "vinyl_id": {
+            "type": "integer",
+            "title": "Vinyl Id"
+          },
+          "vinyl_name": {
+            "type": "string",
+            "title": "Vinyl Name"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "rental_days": {
+            "type": "integer",
+            "title": "Rental Days"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RentalStatus"
+          },
+          "hold_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Hold Expires At"
+          },
+          "stock_restored_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Restored At"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "vinyl_id",
+          "vinyl_name",
+          "price",
+          "rental_days",
+          "status",
+          "hold_expires_at",
+          "stock_restored_at",
+          "cancelled_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Rental"
+      },
+      "RentalCreate": {
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key"
+          },
+          "vinyl_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Vinyl Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "vinyl_id"
+        ],
+        "title": "RentalCreate"
+      },
+      "RentalStatus": {
+        "type": "string",
+        "enum": [
+          "RESERVED",
+          "CANCELLED",
+          "EXPIRED"
+        ],
+        "title": "RentalStatus"
       },
       "ShippingAddress": {
         "properties": {

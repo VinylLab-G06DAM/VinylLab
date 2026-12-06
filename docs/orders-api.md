@@ -16,6 +16,7 @@ psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/01_users.sql
 psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/02_vinyls.sql
 psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/05_orders.sql
 psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/06_stripe_payments.sql
+psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/07_rentals.sql
 .\.venv\Scripts\python.exe scripts/migrate_purchases.py --apply
 .\.venv\Scripts\python.exe scripts/migrate_purchases.py
 ```
@@ -25,7 +26,7 @@ La primera ejecución inserta o actualiza por ID los usuarios y vinilos de
 solo lectura y demuestra, antes de abrir compras, que PostgreSQL coincide con el
 origen. Una diferencia devuelve código de salida distinto de cero. No se
 eliminan registros adicionales de PostgreSQL. `--apply` se bloquea en cuanto
-existe un pedido, para no restablecer por accidente el stock ya descontado;
+existe un pedido o alquiler, para no restablecer por accidente el stock ya descontado;
 después de abrir compras el stock PostgreSQL es la fuente de verdad y no debe
 compararse de nuevo con el JSON original.
 
@@ -80,6 +81,9 @@ se obtiene del token: el cuerpo nunca elige `client_id`.
 | `GET /orders/{id}` | Devuelve un pedido propio; un ID ajeno responde como no encontrado. |
 | `POST /orders/{id}/cancel` | Cancela un pedido propio no entregado y restituye el stock una sola vez. |
 | `POST /orders/{id}/payment-session` | Para un pedido `ONLINE`, crea o recupera un PaymentIntent de test y devuelve `publishable_key`, `client_secret` y `expires_at`. |
+| `POST /rentals` | Reserva una copia durante 48 horas; un reintento idéntico devuelve el mismo alquiler. |
+| `GET /rentals` y `GET /rentals/{id}` | Consulta únicamente alquileres del cliente autenticado. |
+| `POST /rentals/{id}/cancel` | Cancela una recogida pendiente y restituye la copia una sola vez. |
 
 `POST /payments/stripe/webhook` es la única ruta pública de este contrato: no
 usa JWT porque la autentica la firma de Stripe. Rechaza firmas inválidas y
@@ -184,13 +188,34 @@ datos del medio de pago.
    de éxito: debe quedar `REFUND_PENDING`, conservar el pedido cancelado y pasar
    a `REFUNDED` únicamente tras el evento de devolución.
 
+## Alquiler en tienda
+
+Un vinilo con `rental_available=true`, `rental_price` informado y stock puede
+reservarse desde su ficha. El cuerpo solo acepta `vinyl_id` e
+`idempotency_key`; la API toma del catálogo el nombre, precio y duración y
+descuenta una unidad en la misma transacción. El cliente no puede mantener dos
+reservas activas del mismo disco.
+
+El estado inicial es `RESERVED` y `hold_expires_at` fija 48 horas para recoger
+y pagar en tienda. `CANCELLED` y `EXPIRED` son terminales y ambos registran
+`stock_restored_at`; repetir la cancelación o la caducidad no suma otra unidad.
+La duración habitual es siete días. La fecha real de devolución se confirma al
+recoger el ejemplar y queda fuera de la operación móvil de reserva.
+
+Además de la comprobación oportunista en las lecturas y escrituras de alquiler,
+el servidor debe ejecutar cada minuto:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/expire_rentals.py
+```
+
 ## Errores
 
 | Código | Situación |
 |---|---|
 | `401` | Falta JWT, es inválido, ha caducado o tiene el rol incorrecto. |
-| `404` | No existe un vinilo o el pedido no pertenece al cliente. |
-| `409` | Stock insuficiente, vinilo inactivo, clave reutilizada con otro cuerpo, pedido entregado o transición de estado inválida. |
+| `404` | No existe un vinilo, pedido o alquiler, o no pertenece al cliente. |
+| `409` | Stock insuficiente, vinilo inactivo/no alquilable, alquiler ya reservado, clave reutilizada con otro cuerpo, pedido entregado o transición de estado inválida. |
 | `422` | Cantidad fuera de `1..99`, vinilo duplicado, cesta vacía, dirección incompleta o combinación de entrega/pago inválida. |
 | `503` | Stripe no está configurado o una operación del proveedor no pudo completarse; se puede reintentar con seguridad. |
 
@@ -213,5 +238,7 @@ Los OpenAPI reproducibles están en `docs/openapi/movil_orders.openapi.json` y
   idempotentes derivadas del pedido; los webhooks se deduplican por `event_id`.
 - Un pago tardío nunca borra `cancelled_at`, `payment_expired_at` ni
   `stock_restored_at`, de modo que no puede reactivar ni volver a descontar stock.
+- Las reservas de alquiler bloquean la fila del vinilo; caducidad y cancelación
+  bloquean el alquiler antes de restituir stock y son seguras ante reintentos.
 - Las pruebas usan conexiones PostgreSQL independientes y carreras con varios
   hilos; no sustituyen la transacción por un mock.
