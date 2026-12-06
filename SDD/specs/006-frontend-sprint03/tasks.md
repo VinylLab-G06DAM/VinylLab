@@ -17,6 +17,11 @@
 
 ## B. Contratos y desktop
 
+- [x] T008 Ratificar con el equipo React + TypeScript + Electron como aplicación
+  instalada; decisión aprobada el 2026-12-06 y registrada en #53.
+- [x] T009 Alinear `SCOPE.md` y la spec 006; documentar límites de procesos,
+  cuatro URL base, ciclo de sesión, nodos Figma y diferencias sin contrato en
+  `desktop-architecture.md`.
 - [ ] T010 Generar o mantener DTOs TypeScript desde los OpenAPI y documentar el
   comando de actualización.
 - [ ] T011 Centralizar login administrativo, URLs, JWT y errores del desktop.

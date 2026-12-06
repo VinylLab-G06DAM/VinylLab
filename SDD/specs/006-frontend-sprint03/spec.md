@@ -4,7 +4,9 @@
 - **Estado:** In Progress
 - **Creada:** 2026-12-03
 - **Clientes afectados:** Android, Electron y APIs compartidas
-- **Fuentes:** guía docente del Sprint 03, OpenAPI de `docs/openapi/`, Figma `Screens` y specs 001–005
+- **Fuentes:** guía docente del Sprint 03, OpenAPI de `docs/openapi/`, Figma
+  `Screens` para Android y `Components/Desktop (1440×1024)` para Electron, y
+  specs 001–005
 
 ## 1. Contexto
 
@@ -20,7 +22,15 @@ Situación de partida:
 - La revisión visual Android continúa en `../005-mobile-app/design-review.md`.
 - `desktop-app/` es todavía una navegación inicial y no satisface la agenda ni
   los flujos de recepción.
-- Existen cuatro contratos OpenAPI desktop protegidos por JWT administrativo.
+- Existen cuatro contratos OpenAPI desktop base protegidos por JWT
+  administrativo (clientes, vinilos, servicios y reservas), además del contrato
+  administrativo de pedidos. Este último no ofrece todavía operaciones de
+  alquiler de discos.
+
+La decisión de plataforma, los límites de proceso, la configuración, la sesión
+y el mapa Figma → contrato están en
+[desktop-architecture.md](./desktop-architecture.md). El equipo aprobó React +
+TypeScript + Electron como aplicación instalada el 2026-12-06.
 
 ## 2. Requisitos funcionales
 
@@ -47,6 +57,15 @@ Situación de partida:
   validación del servidor sin ocultar el `400`, `404` o `409` relevante.
 - **RF-D5:** Servicios permite alta, edición, desactivación y borrado cuando el
   contrato lo permita. Horarios y festivos requieren un contrato antes de UI.
+- **RF-D6:** Clientes permite listado, detalle, alta, edición y baja conforme al
+  OpenAPI desktop, con búsqueda o filtros que no alteren la semántica del
+  servidor.
+- **RF-D7:** Vinilos permite listado, detalle, alta, edición y eliminación
+  conforme al OpenAPI desktop. Ningún control debe inventar una operación de
+  desactivación que el contrato no publique.
+- **RF-D8:** La jerarquía visual toma como referencia el nodo Figma
+  `250:2179`. Las métricas, ajustes o acciones sin contrato se omiten, se
+  deshabilitan con explicación o se registran como trabajo de backend.
 
 ### 2.3 SDD y estados
 
@@ -77,7 +96,8 @@ Situación de partida:
   actuales y registra las diferencias del Figma.
 - [ ] **CA-2:** Android consulta franjas libres mediante un contrato aprobado o
   el equipo acepta formalmente la validación al confirmar como limitación.
-- [ ] **CA-3:** Desktop cubre RF-D1–RF-D5 contra las cuatro APIs configurables.
+- [ ] **CA-3:** Desktop cubre RF-D1–RF-D8 contra las cuatro APIs base
+  configurables y no presenta como funcionales los elementos sin contrato.
 - [ ] **CA-4:** Los dos clientes demuestran los cuatro estados y el tratamiento
   uniforme de HTTP y transporte con pruebas.
 - [ ] **CA-5:** Los DTOs están trazados a OpenAPI y las pruebas fallan ante una
@@ -91,6 +111,10 @@ Situación de partida:
 - No existe endpoint de franjas libres, horarios especiales o festivos.
 - No existe contrato para estadísticas, favoritos o recuperación de contraseña.
 - La gestión de horarios lectivos/festivos de escritorio no está en OpenAPI.
+- No existe un contrato administrativo para reservas o alquileres de discos;
+  `desktop_orders.openapi.json` gestiona pedidos, no alquileres.
+- Configuración de tienda, horario, preferencias de reserva y notificaciones no
+  tienen persistencia administrativa contratada.
 - El cliente móvil está en JavaScript y usa validadores de ejecución; el tipado
   estricto solicitado requiere migración a TypeScript o generación de DTOs.
 - El E2E y los documentos finales necesitan un entorno con Android, desktop y
