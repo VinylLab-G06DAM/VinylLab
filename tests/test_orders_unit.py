@@ -12,6 +12,7 @@ from models.order import DeliveryMethod, OrderCreate, PaymentMethod, money, requ
 from fastapi import HTTPException
 
 from models.payment import PaymentProviderError, StripeGateway, StripeSettings
+from models.rental import RentalCreate, rental_request_hash
 from movil.order_movil_api import app as mobile_app
 
 
@@ -75,9 +76,24 @@ def test_openapi_documents_mobile_and_admin_order_contracts():
     assert "post" in mobile["paths"]["/orders/{order_id}/cancel"]
     assert "post" in mobile["paths"]["/orders/{order_id}/payment-session"]
     assert "post" in mobile["paths"]["/payments/stripe/webhook"]
+    assert {"get", "post"} <= set(mobile["paths"]["/rentals"])
+    assert "post" in mobile["paths"]["/rentals/{rental_id}/cancel"]
     assert "put" in desktop["paths"]["/orders/{order_id}/fulfillment"]
     assert "put" in desktop["paths"]["/orders/{order_id}/payment"]
     assert "OrderCreate" in mobile["components"]["schemas"]
+    assert "RentalCreate" in mobile["components"]["schemas"]
+
+
+def test_rental_contract_accepts_only_server_priced_idempotent_holds():
+    first = RentalCreate.model_validate({"idempotency_key": "rental-key-01", "vinyl_id": 7})
+    second = RentalCreate.model_validate({"vinyl_id": 7, "idempotency_key": "rental-key-01"})
+    assert rental_request_hash(first) == rental_request_hash(second)
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        RentalCreate.model_validate({
+            "idempotency_key": "rental-key-02", "vinyl_id": 7, "price": 0, "client_id": 99,
+        })
+    with pytest.raises(ValidationError, match="greater than 0"):
+        RentalCreate.model_validate({"idempotency_key": "rental-key-03", "vinyl_id": 0})
 
 
 def test_stripe_configuration_accepts_only_test_mode(monkeypatch):

@@ -142,7 +142,9 @@ def test_optional_fields_have_defaults(desktop):
 
     assert body["stock"] == 0
     assert body["is_active"] is True
-    for field in ("genre", "release_year", "cover_url", "description", "label"):
+    assert body["rental_days"] == 7
+    assert body["rental_available"] is True
+    for field in ("genre", "release_year", "cover_url", "description", "label", "rental_price"):
         assert body[field] is None
 
 
@@ -163,6 +165,8 @@ def test_legacy_records_without_optional_fields_are_readable(movil):
     {"genre": "x" * 101},
     {"label": "x" * 101},
     {"description": "x" * 2001},
+    {"rental_price": -1},
+    {"rental_days": 0},
 ])
 def test_invalid_optional_fields_return_422(desktop, extra):
     assert desktop.post("/vinyls", json={**VALID, **extra}).status_code == 422
@@ -176,7 +180,10 @@ def test_full_valid_payload_is_accepted(desktop):
     response = desktop.post("/vinyls", json=payload)
 
     assert response.status_code == 201
-    assert response.json() == {**payload, "id": 4, "is_active": True}
+    assert response.json() == {
+        **payload, "id": 4, "is_active": True,
+        "rental_price": None, "rental_days": 7, "rental_available": True,
+    }
 
 
 # --- CA-9: stock 0 still visible on mobile --------------------------------

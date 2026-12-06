@@ -43,7 +43,7 @@ function Button({ title, onPress, busy = false, disabled = false, secondary = fa
   );
 }
 
-export default function AccountScreen({ session, onSaveSession, onLogout, onExplore, onOrders }) {
+export default function AccountScreen({ session, onSaveSession, onLogout, onExplore, onOrders, onRentals }) {
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -131,7 +131,7 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
     return (
       <>
         <PageHeading variant="login" title={mode === "login" ? "ENTRA EN\nLA TIENDA." : "CREA TU\nCUENTA."}
-          description="Inicia sesión para reservar y consultar tus citas y pedidos." />
+          description="Inicia sesión para reservar y consultar tus citas, alquileres y pedidos." />
         <View style={layout.inset}>
           <Tabs selected={mode} items={[{ key: "login", label: "Iniciar sesión" }, { key: "register", label: "Crear una cuenta" }]}
             onSelect={(next) => {
@@ -207,6 +207,7 @@ export default function AccountScreen({ session, onSaveSession, onLogout, onExpl
           </>}
         {!profileLoading && !profileReady && <Button title="Volver a cargar el perfil" secondary busy={busy}
           onPress={() => setAttempt((value) => value + 1)} />}
+        {onRentals && <Button title="MIS ALQUILERES" secondary busy={busy} onPress={onRentals} />}
         {onOrders && <Button title="MIS PEDIDOS" secondary busy={busy} onPress={onOrders} />}
         <Button title="Cerrar sesión" secondary busy={busy} onPress={() => run(() => onLogout(session.token))} />
         {error ? <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text> : null}

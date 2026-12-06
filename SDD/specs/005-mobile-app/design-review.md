@@ -50,7 +50,7 @@ Recorridos:
 2. **Servicios:** abrir Servicios, comprobar la lista y una ficha; detener la API y usar «Volver a intentar» para el estado de error.
 3. **Registro:** Perfil, Crear una cuenta; rellenar los campos, intentar enviar sin aceptar y después marcar la casilla.
 4. **Perfil:** iniciar sesión, abrir Perfil, editar un dato y guardar; repetir con la API detenida y usar «Volver a cargar el perfil».
-5. **Reserva:** desde una ficha de servicio pulsar «Elegir día y hora»; completar Fecha, Hora y Confirmación. Crear antes otra reserva solapada para reproducir el `409`, volver con «Cambiar hora» y confirmar una franja válida.
+5. **Reserva:** desde una ficha de servicio pulsar «Elegir día y hora»; completar Fecha, Hora y Confirmación. Crear antes otra reserva solapada para reproducir el `409`, volver con «Cambiar hora» y confirmar una franja válida. Desde Próximas o Historial, abrir «Ver detalle» y comprobar servicio, fecha, horario, duración, precio, estado y notas.
 
 Para cada captura se anotarán dispositivo o emulador, versión de Android,
 densidad, escala de fuente, commit y resultado. TalkBack debe anunciar los
@@ -74,12 +74,13 @@ recorrido continuo de TalkBack siguen pendientes en un dispositivo real.
 
 ## 5. Diferencias que debe aceptar el equipo
 
-- Mantener campos de fecha y hora en lugar de calendario y franjas hasta que
-  exista un contrato de disponibilidad y festivos.
+- Usar el calendario mensual del Figma para elegir fecha. La hora continúa como
+  campo validado porque todavía no existe un contrato de disponibilidad y festivos.
 - Omitir estadísticas, favoritos, compras y notificaciones del perfil hasta
   que las APIs los expongan.
-- Omitir cesta, compra y alquiler de la entrega visual actual; pertenecen a la
-  fase de pedidos aún no implementada.
+- La cesta y la compra ya usan los contratos de pedidos. El alquiler se ofrece
+  solo cuando el catálogo publica precio y disponibilidad; reserva una copia
+  48 horas para recogida y pago en tienda, sin simular la entrega física.
 - Conservar objetivos táctiles mínimos, etiquetas explícitas, adaptación a
   texto ampliado y áreas seguras aunque cambien espaciados respecto al lienzo.
 - Mantener el teléfono opcional y el estado inicial de reserva «Pendiente» por

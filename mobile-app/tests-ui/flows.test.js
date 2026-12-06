@@ -5,12 +5,16 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import App from "../App";
 import AccountScreen from "../src/AccountScreen";
 import CartScreen from "../src/CartScreen";
+import CatalogScreen from "../src/CatalogScreen";
 import OrderScreen from "../src/OrderScreen";
+import RentalScreen from "../src/RentalScreen";
 import ReservationScreen from "../src/ReservationScreen";
 import { removeCartItem, setCartQuantity } from "../src/cart";
 import { fetchCatalog } from "../src/catalogApi";
 import { cancelOrder, createOrder, createPaymentSession, getOrder, listOrders } from "../src/orderApi";
 import { cancelReservation, createReservation, getProfile, listReservations, login, register, updateProfile } from "../src/personalApi";
+import { cancelRental, createRental, listRentals } from "../src/rentalApi";
+import { shopDateAndTime } from "../src/bookingTime";
 
 jest.mock("expo-font", () => ({ useFonts: () => [true] }));
 jest.mock("expo-secure-store", () => ({
@@ -29,14 +33,29 @@ jest.mock("../src/orderApi", () => ({
   createOrder: jest.fn(), createPaymentSession: jest.fn(), createCheckoutKey: jest.fn(() => "android-ui-key"),
   listOrders: jest.fn(), getOrder: jest.fn(), cancelOrder: jest.fn(),
 }));
+jest.mock("../src/rentalApi", () => ({
+  createRental: jest.fn(), listRentals: jest.fn(), cancelRental: jest.fn(),
+  createRentalKey: jest.fn(() => "android-ui-rental-key"),
+}));
 
 beforeEach(() => jest.clearAllMocks());
 afterEach(() => jest.restoreAllMocks());
 
 const user = { id: 1, name: "Ana", email: "ana@example.com" };
-const services = [{ id: 2, name: "Limpieza", price: 15, duration_minutes: 60 }];
-const booking = { id: 4, service_id: 2, reservation_date: "2099-12-05", starts_at: "10:00:00", ends_at: "11:00:00", status: "PENDING" };
+const services = [{
+  id: 2, name: "Limpieza", price: 15, duration_minutes: 60,
+  description: "Limpieza profunda y revisión visual del vinilo.",
+}];
+const booking = {
+  id: 4, service_id: 2, reservation_date: "2099-12-05", starts_at: "10:00:00", ends_at: "11:00:00",
+  status: "PENDING", notes: "Dos discos con polvo acumulado.",
+};
 const vinyl = { id: 7, name: "Azul Profundo", author: "Marta Salas", price: 28, stock: 3, genre: "Jazz" };
+const rentalVinyl = { ...vinyl, rental_price: 5, rental_days: 7, rental_available: true };
+const rental = {
+  id: 51, client_id: user.id, vinyl_id: vinyl.id, vinyl_name: vinyl.name, price: 5, rental_days: 7,
+  status: "RESERVED", hold_expires_at: "2099-12-07T10:00:00Z", created_at: "2099-12-05T10:00:00Z",
+};
 const sampleOrder = {
   id: 41, client_id: user.id, idempotency_key: "android-ui-order-41",
   delivery_method: "SHIPPING", payment_method: "ONLINE",
@@ -102,7 +121,18 @@ test("muestra un conflicto, permite reservar otra hora y cancelar desde la lista
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   await render(<ReservationScreen session={session} selectedServiceId={2} onOpenAccount={jest.fn()} />);
   await screen.findByText(/Limpieza/);
-  await fireEvent.changeText(screen.getByLabelText("Fecha"), booking.reservation_date);
+  const minimumDate = shopDateAndTime().slice(0, 10);
+  const selectable = new Date(`${minimumDate}T00:00:00Z`);
+  while (selectable.getUTCDay() === 0) selectable.setUTCDate(selectable.getUTCDate() + 1);
+  const selectedDate = selectable.toISOString().slice(0, 10);
+  if (selectedDate.slice(0, 7) !== minimumDate.slice(0, 7)) {
+    await fireEvent.press(screen.getByRole("button", { name: "Mes siguiente" }));
+  }
+  const spokenDate = new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", dateStyle: "long" }).format(selectable);
+  const day = screen.getByRole("button", { name: spokenDate });
+  expect(day.props.accessibilityState.disabled).toBe(false);
+  await fireEvent.press(day);
+  expect(day.props.accessibilityState.selected).toBe(true);
   await fireEvent.press(screen.getByText("CONTINUAR A HORA"));
   await fireEvent.changeText(screen.getByLabelText("Hora de inicio"), "11:00");
   await fireEvent.press(screen.getByText("REVISAR RESERVA"));
@@ -117,8 +147,20 @@ test("muestra un conflicto, permite reservar otra hora y cancelar desde la lista
   const created = await screen.findByText("Reserva creada. Estado: pendiente.");
   expect(created.props.accessibilityLiveRegion).toBe("polite");
   expect(createReservation).toHaveBeenLastCalledWith(session, {
-    service_id: 2, reservation_date: booking.reservation_date, starts_at: "10:00:00", ends_at: "11:00:00",
+    service_id: 2, reservation_date: selectedDate, starts_at: "10:00:00", ends_at: "11:00:00",
   });
+  await fireEvent.press(await screen.findByRole("button", { name: "Ver detalle de reserva de Limpieza" }));
+  await screen.findByRole("header", { name: "DETALLE DE RESERVA" });
+  screen.getByText("RESERVA #4");
+  screen.getByText("SERVICIO RESERVADO");
+  screen.getByText("HORARIO");
+  screen.getByText("10:00–11:00");
+  screen.getByText("DURACIÓN");
+  screen.getByText("60 min");
+  screen.getByText(/15,00\s*€/);
+  screen.getByText("Limpieza profunda y revisión visual del vinilo.");
+  screen.getByText("Dos discos con polvo acumulado.");
+  await fireEvent.press(screen.getByRole("button", { name: "VOLVER A MIS RESERVAS" }));
   await fireEvent.press(await screen.findByRole("button", { name: "Cancelar reserva de Limpieza" }));
   expect(alert.mock.calls[0][2][0].onPress).toEqual(expect.any(Function));
   expect(alert.mock.calls[0][3]).toMatchObject({ cancelable: true, onDismiss: expect.any(Function) });
@@ -130,7 +172,39 @@ test("muestra un conflicto, permite reservar otra hora y cancelar desde la lista
   expect((await screen.findByText("Reserva cancelada.")).props.accessibilityLiveRegion).toBe("polite");
   await fireEvent.press(screen.getByRole("tab", { name: "HISTORIAL" }));
   await screen.findByText(/Cancelada/);
+  await fireEvent.press(screen.getByRole("button", { name: "Ver detalle de reserva de Limpieza" }));
+  await screen.findByRole("header", { name: "DETALLE DE RESERVA" });
+  expect(screen.getAllByText("Cancelada")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Cancelar reserva de Limpieza" })).toBeNull();
   expect(getProfile).not.toHaveBeenCalled();
+});
+
+test("reserva un alquiler desde la ficha y permite consultarlo y cancelarlo", async () => {
+  const session = { token: "test-token", user };
+  fetchCatalog.mockResolvedValue(rentalVinyl);
+  createRental.mockResolvedValue(rental);
+  listRentals.mockResolvedValue([rental]);
+  cancelRental.mockResolvedValue({ ...rental, status: "CANCELLED" });
+  const openRentals = jest.fn();
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
+  await render(<CatalogScreen kind="vinyls" selectedId={vinyl.id} onSelect={jest.fn()} onReserve={jest.fn()}
+    onAddToCart={jest.fn()} onOpenCart={jest.fn()} cartItems={[]} session={session}
+    onOpenAccount={jest.fn()} onSessionExpired={jest.fn()} onOpenRentals={openRentals} />);
+  await screen.findByRole("header", { name: vinyl.name });
+  await fireEvent.press(screen.getByRole("radio", { name: /ALQUILER/ }));
+  await fireEvent.press(screen.getByRole("button", { name: "RESERVAR ALQUILER" }));
+  expect(createRental).toHaveBeenCalledWith(session, vinyl.id, "android-ui-rental-key");
+  expect((await screen.findByText(/Alquiler reservado durante 48 h/)).props.accessibilityLiveRegion).toBe("polite");
+  await fireEvent.press(screen.getByRole("button", { name: "VER MIS ALQUILERES" }));
+  expect(openRentals).toHaveBeenCalledTimes(1);
+
+  await render(<RentalScreen session={session} onOpenAccount={jest.fn()} onSessionExpired={jest.fn()} />);
+  await screen.findByText("Pendiente de recogida · 7 días");
+  await fireEvent.press(screen.getByRole("button", { name: `Cancelar alquiler de ${vinyl.name}` }));
+  await act(async () => alert.mock.calls[0][2][1].onPress());
+  expect(cancelRental).toHaveBeenCalledWith(session, rental.id);
+  await screen.findByText("Alquiler cancelado. El ejemplar vuelve a estar disponible.");
 });
 
 test("expone el estado de carga de reservas como anuncio ocupado", async () => {
@@ -197,6 +271,21 @@ test("un invitado consulta ambos catálogos y conserva el servicio elegido al in
   await screen.findByText(/Limpieza · 60 min/);
   expect(listReservations).toHaveBeenCalledWith({ token: "test-token", user }, expect.anything());
 }, 15000);
+
+test("los discos destacados de Inicio abren el catálogo real", async () => {
+  fetchCatalog.mockImplementation(async (kind, id) => kind === "vinyls" ? (id == null ? [vinyl] : vinyl) : services);
+  await render(<App />);
+
+  screen.getByRole("header", { name: "DISCOS DESTACADOS" });
+  screen.getByText("CATÁLOGO FÍSICO");
+  const highlight = screen.getByRole("button", {
+    name: "Ver disco destacado Azul Profundo, Marta Salas, 28 € · Alq. 5 €, Disponible",
+  });
+  await fireEvent.press(highlight);
+
+  await screen.findByLabelText("Buscar por disco o artista");
+  expect(fetchCatalog).toHaveBeenCalledWith("vinyls", null, expect.anything());
+});
 
 test("añade un vinilo a la cesta desde su ficha y permite volver a abrirla", async () => {
   fetchCatalog.mockImplementation(async (kind, id) => {

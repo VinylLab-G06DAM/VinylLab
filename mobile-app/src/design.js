@@ -47,15 +47,21 @@ export function Grooves({ variant }) {
   return <Image source={grooves[variant]} style={styles.grooves} accessible={false} importantForAccessibility="no" />;
 }
 
-export function PageHeading({ title, description, variant }) {
+export function PageHeading({ title, description, variant, monogram }) {
   const dark = Boolean(variant);
   return (
     <View style={[styles.heading, dark && styles.darkHeading]}>
       {dark && <Grooves variant={variant} />}
+      {variant === "home" && monogram && (
+        <View style={styles.monogram} accessible={false} importantForAccessibility="no">
+          <Text style={styles.monogramText}>{monogram}</Text>
+        </View>
+      )}
       {variant === "login" && <View style={styles.dot} importantForAccessibility="no" />}
       {dark && <Text style={[styles.caption, styles.onInk]}>VINYLLAB · EL RAVAL</Text>}
       <Text accessibilityRole="header" style={[styles.pageTitle, dark && styles.darkTitle]}>{title}</Text>
-      {description && <Text style={[styles.description, dark && styles.onInk]}>{description}</Text>}
+      {description && <Text style={[styles.description, dark && styles.onInk,
+        variant === "home" && styles.homeDescription]}>{description}</Text>}
     </View>
   );
 }
@@ -93,12 +99,16 @@ export const styles = StyleSheet.create({
   heading: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, borderBottomWidth: 1, borderColor: color.ink },
   darkHeading: { backgroundColor: color.ink, overflow: "hidden", paddingBottom: 28 },
   grooves: { position: "absolute", right: -60, top: -30, width: 240, height: 240 },
+  monogram: { position: "absolute", right: 20, top: 58, width: 52, height: 52, borderWidth: 1,
+    borderColor: color.paper, alignItems: "center", justifyContent: "center" },
+  monogramText: { color: color.paper, fontFamily: font.mono, fontSize: 13 },
   dot: { position: "absolute", right: 46, top: 76, width: 28, height: 28, borderRadius: 14, backgroundColor: color.red },
   onInk: { color: color.onInk },
   caption: { color: color.muted, fontFamily: font.mono, fontSize: 11 },
   pageTitle: { color: color.ink, fontFamily: font.display, fontSize: 34, paddingTop: 4 },
   darkTitle: { color: color.paper, fontSize: 42, lineHeight: 44, marginVertical: 8 },
   description: { color: color.muted, fontFamily: font.body, fontSize: 15, lineHeight: 22 },
+  homeDescription: { maxWidth: 290 },
   loadingStatus: { alignItems: "center", paddingVertical: 20, gap: 8 },
   navigation: { flexDirection: "row", backgroundColor: color.paper, borderTopWidth: 1, borderColor: color.ink },
   tabs: { flexDirection: "row", marginTop: 6, marginBottom: 18 },
