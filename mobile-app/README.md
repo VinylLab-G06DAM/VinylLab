@@ -48,12 +48,18 @@ $env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT" -MaskInput
 .\.venv\Scripts\python.exe -m uvicorn movil.reservation_movil_api:app --host 127.0.0.1 --port 8003
 ```
 
-La API de pedidos usa la misma clave JWT, PostgreSQL y, para probar el pago
-online, las credenciales de Stripe en modo de pruebas documentadas en
-[orders-api.md](../docs/orders-api.md):
+La API de pedidos usa la misma clave JWT y PostgreSQL. Antes del primer
+arranque, crea el esquema y migra los datos como indica
+[orders-api.md](../docs/orders-api.md). Las credenciales de Stripe en modo de
+pruebas solo son necesarias para probar el pago online:
 
 ```powershell
 $env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT" -MaskInput
+$env:VINYLLAB_DATABASE_URL = Read-Host "URL PostgreSQL" -MaskInput
+# Opcional, solo para el pago online:
+# $env:VINYLLAB_STRIPE_SECRET_KEY = Read-Host "sk_test_..." -MaskInput
+# $env:VINYLLAB_STRIPE_PUBLISHABLE_KEY = "pk_test_..."
+# $env:VINYLLAB_STRIPE_WEBHOOK_SECRET = Read-Host "whsec_..." -MaskInput
 .\.venv\Scripts\python.exe -m uvicorn movil.order_movil_api:app --host 127.0.0.1 --port 8004
 ```
 
