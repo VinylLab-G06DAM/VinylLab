@@ -1,5 +1,12 @@
 # React + TypeScript + Vite
 
+> **Estado del proyecto:** este directorio es todavía un prototipo. La decisión
+> de plataforma, los límites Electron, las URL base, el ciclo de sesión y el
+> mapa Figma → API se mantienen en
+> [la arquitectura desktop](../SDD/specs/006-frontend-sprint03/desktop-architecture.md).
+> React + TypeScript + Electron fue aprobado como aplicación instalada el
+> 2026-12-06.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
