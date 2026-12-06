@@ -15,7 +15,35 @@ o dispositivo Android con una versión de Expo Go compatible con ese SDK.
 El proceso de reservas usa la hora local del servidor. Configúrala en
 `Europe/Madrid` para que coincida con el horario de la aplicación.
 
-## Ejecutar
+## Arranque automatizado desde cero
+
+La guía reproducible para preparar un ordenador nuevo, crear o arrancar un
+emulador, conectar un teléfono por USB y levantar PostgreSQL, las cinco APIs y
+Expo está en [docs/android-startup.md](../docs/android-startup.md).
+
+Desde la raíz del repositorio, el flujo habitual es:
+
+```powershell
+.\scripts\start_android_flow.ps1 -Target emulator
+```
+
+Para un teléfono con depuración USB autorizada:
+
+```powershell
+.\scripts\start_android_flow.ps1 -Target device
+```
+
+El estado y la parada también están automatizados:
+
+```powershell
+.\scripts\status_android_flow.ps1
+.\scripts\stop_android_flow.ps1 -StopEmulator -StopDatabase
+```
+
+Los secretos locales, PIDs y registros se guardan en `.vinyllab-runtime/`, que
+Git ignora. La automatización no introduce secretos en el cliente.
+
+## Ejecución manual
 
 Prepara el entorno Python desde la raíz del repositorio:
 

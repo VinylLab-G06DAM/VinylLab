@@ -1,0 +1,21 @@
+name: vinyllab-android-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vinyllab_dev
+      POSTGRES_USER: vinyllab
+      POSTGRES_PASSWORD: ${VINYLLAB_POSTGRES_PASSWORD:?VINYLLAB_POSTGRES_PASSWORD is required}
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vinyllab -d vinyllab_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - postgres-android-dev:/var/lib/postgresql/data
+
+volumes:
+  postgres-android-dev:
