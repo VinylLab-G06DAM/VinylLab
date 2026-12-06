@@ -65,15 +65,21 @@ pip install -r requirements.txt
 
 ### 5. Run the Application
 
-Start the FastAPI development server with Uvicorn:
+No hay una aplicación `main:app` única: cada dominio es una aplicación FastAPI
+independiente en `movil/` (app Android) o `desktop/` (administración). Por
+ejemplo, la API móvil del catálogo de vinilos:
 
 ```bash
-uvicorn main:app --reload
+python -m uvicorn movil.vinyl_movil_api:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Then open in your browser:
 - API root: http://127.0.0.1:8000/
 - Interactive API docs (Swagger UI): http://127.0.0.1:8000/docs
+
+Para el flujo completo de la app Android (las cinco APIs móviles, sus puertos
+8000–8004, variables de entorno y Expo), sigue
+[mobile-app/README.md](mobile-app/README.md).
 
 La fase de pedidos usa PostgreSQL y aplicaciones FastAPI separadas para móvil
 y administración. Consulta [docs/orders-api.md](docs/orders-api.md) para crear
