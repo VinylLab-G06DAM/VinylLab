@@ -43,3 +43,14 @@ npm run build
 
 `npm run check` ejecuta TypeScript, ESLint y la compilación Vite de renderer,
 main y preload. `npm run build` añade el instalador de Electron.
+
+## Catálogos de discos y servicios
+
+- Los DTOs `VinylInput` y `ServiceInput` de `src/contracts.ts` corresponden a
+  `VinylCreate` y `ServiceCreate` de `docs/openapi`; `PUT` sustituye la ficha
+  completa, por lo que activar o desactivar parte de un `GET` reciente.
+- Un servicio con reservas, o cualquier elemento cuya eliminación devuelva
+  `409`, se marca como **No eliminable** y solo se ofrece desactivarlo.
+- Los formularios se conservan ante `400`, `409` y `422`; los fallos de red
+  ofrecen reintentar el envío.
+- Horarios y festivos no tienen UI funcional hasta que exista contrato aprobado.

@@ -145,3 +145,58 @@ describe('DesktopApiClient clients', () => {
     expect(api.getPublicSession()).toBeNull()
   })
 })
+
+describe('DesktopApiClient catálogos', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+  let api: DesktopApiClient
+
+  const vinylInput = {
+    name: 'Disco', author: 'Grupo', price: 10, stock: 0, is_active: false, genre: null,
+    release_year: null, cover_url: null, description: null, label: null,
+    rental_price: null, rental_days: 7, rental_available: true,
+  }
+
+  beforeEach(() => {
+    fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    api = new DesktopApiClient(config, vi.fn())
+  })
+
+  afterEach(() => {
+    api.logout()
+    vi.unstubAllGlobals()
+  })
+
+  it('usa GET/POST/PUT/DELETE de vinilos y completa los valores por defecto del OpenAPI', async () => {
+    await login(api, fetchMock)
+    fetchMock.mockResolvedValueOnce(jsonResponse([{id: 1, name: 'Disco', author: 'Grupo', price: 10}]))
+    expect(await api.listVinyls()).toEqual({ok: true, data: [{...vinylInput, id: 1, is_active: true}]})
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({...vinylInput, id: 2}, 201))
+    await api.createVinyl(vinylInput)
+    fetchMock.mockResolvedValueOnce(jsonResponse({...vinylInput, id: 2}))
+    await api.updateVinyl(2, vinylInput)
+    fetchMock.mockResolvedValueOnce(jsonResponse({message: 'Vinyl deleted', vinyl: {...vinylInput, id: 2}}))
+    expect(await api.deleteVinyl(2)).toMatchObject({ok: true, data: {vinyl: {id: 2}}})
+
+    const calls = fetchMock.mock.calls.slice(2).map(([url, init]) => [init.method, url.toString()])
+    expect(calls).toEqual([
+      ['POST', 'https://vinyls.example.test/api/vinyls'],
+      ['PUT', 'https://vinyls.example.test/api/vinyls/2'],
+      ['DELETE', 'https://vinyls.example.test/api/vinyls/2'],
+    ])
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toEqual(vinylInput)
+  })
+
+  it('desactiva servicios con PATCH y expone el 409 de eliminación con reservas', async () => {
+    await login(api, fetchMock)
+    const service = {id: 4, name: 'Limpieza', description: '', price: 5, duration_minutes: 30, is_active: false}
+    fetchMock.mockResolvedValueOnce(jsonResponse(service))
+    expect(await api.deactivateService(4)).toEqual({ok: true, data: service})
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({method: 'PATCH'})
+    expect(fetchMock.mock.calls[1][0].toString()).toBe('https://services.example.test/api/services/4/deactivate')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({detail: 'Service has reservations; deactivate it instead'}, 409))
+    expect(await api.deleteService(4)).toMatchObject({ok: false, error: {kind: 'http', status: 409}})
+  })
+})

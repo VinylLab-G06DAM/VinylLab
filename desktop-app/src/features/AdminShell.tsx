@@ -3,6 +3,8 @@ import type {PublicSession} from '../contracts'
 import {BusyButton} from '../components/StateViews'
 import {ClientsPage} from './ClientsPage'
 import {DomainPage} from './DomainPage'
+import {ServicesPage} from './ServicesPage'
+import {VinylsPage} from './VinylsPage'
 import logo from '../assets/figma/raw-3.png'
 import homeIcon from '../assets/figma/icon-0.svg'
 import servicesIcon from '../assets/figma/icon-1.svg'
@@ -31,8 +33,6 @@ const navigation: Array<{route: Route; label: string; icon: string}> = [
 ]
 
 const validRoutes = new Set<Route>(navigation.map(({route}) => route))
-const loadVinyls = () => window.desktopApi.vinyls.list()
-const loadServices = () => window.desktopApi.services.list()
 const loadReservations = () => window.desktopApi.reservations.list()
 
 function routeFromHash(): Route {
@@ -209,8 +209,8 @@ export function AdminShell({session, onLogout}: AdminShellProps) {
 
         <main className="page-content" ref={contentRef}>
           {route === 'inicio' && <HomePage username={session.username} />}
-          {route === 'servicios' && <DomainPage kind="services" title="Servicios" description="Catálogo de servicios ofrecidos por la tienda." query={query} load={loadServices} />}
-          {route === 'discos' && <DomainPage kind="vinyls" title="Discos" description="Inventario de vinilos y disponibilidad actual." query={query} load={loadVinyls} />}
+          {route === 'servicios' && <ServicesPage query={query} onQueryChange={setQuery} />}
+          {route === 'discos' && <VinylsPage query={query} onQueryChange={setQuery} />}
           {route === 'reservas' && <DomainPage kind="reservations" title="Reservas" description="Agenda de servicios contratados por los clientes." query={query} load={loadReservations} />}
           {route === 'clientes' && <ClientsPage query={query} onQueryChange={setQuery} />}
           {route === 'configuracion' && <SettingsPage />}

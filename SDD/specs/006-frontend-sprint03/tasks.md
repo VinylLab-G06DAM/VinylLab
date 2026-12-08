@@ -27,7 +27,7 @@
 - [ ] T011 Centralizar login administrativo, URLs, JWT y errores del desktop.
 - [ ] T012 Implementar agenda diaria con Loading, Success, Empty y Error.
 - [ ] T013 Implementar creación, confirmación, cancelación y reasignación.
-- [ ] T014 Implementar CRUD y desactivación de servicios.
+- [x] T014 Implementar CRUD y desactivación de servicios.
 - [ ] T015 Especificar y aprobar horarios/festivos antes de añadir su UI.
 - [ ] T016 Añadir mocks y pruebas de `200/201/400/401/404/409/500`.
 

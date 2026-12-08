@@ -1,9 +1,9 @@
 import {useCallback, useEffect, useMemo, useState} from 'react'
-import type {ApiResult, Client, Reservation, Service, Vinyl} from '../contracts'
+import type {ApiResult, Client, Reservation} from '../contracts'
 import {EmptyState, ErrorState, LoadingState, SuccessState} from '../components/StateViews'
 
-type DomainItem = Client | Vinyl | Service | Reservation
-type DomainKind = 'clients' | 'vinyls' | 'services' | 'reservations'
+type DomainItem = Client | Reservation
+type DomainKind = 'clients' | 'reservations'
 
 type DomainPageProps<T extends DomainItem> = {
   kind: DomainKind
@@ -27,8 +27,6 @@ function includesQuery(item: DomainItem, query: string): boolean {
   return searchable.includes(query.toLocaleLowerCase('es'))
 }
 
-const euro = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'EUR'})
-
 function StatusBadge({active, label}: {active: boolean; label: string}) {
   return <span className={`status-badge ${active ? 'status-badge--active' : 'status-badge--inactive'}`}>{label}</span>
 }
@@ -42,43 +40,6 @@ function ClientsTable({items}: {items: Client[]}) {
           <td>{client.email}</td>
           <td>{client.phone || 'Sin teléfono'}</td>
           <td><StatusBadge active={client.is_active} label={client.is_active ? 'Activo' : 'Inactivo'} /></td>
-        </tr>
-      ))}
-    </DataTable>
-  )
-}
-
-function VinylsTable({items}: {items: Vinyl[]}) {
-  return (
-    <DataTable headers={['Disco', 'Artista', 'Precio', 'Stock', 'Estado']}>
-      {items.map((vinyl) => (
-        <tr key={vinyl.id}>
-          <th scope="row">
-            <span className="table-primary">{vinyl.name}</span>
-            <span className="table-secondary">{vinyl.genre || 'Sin género'}</span>
-          </th>
-          <td>{vinyl.author}</td>
-          <td>{euro.format(vinyl.price)}</td>
-          <td>{vinyl.stock}</td>
-          <td><StatusBadge active={vinyl.is_active} label={vinyl.is_active ? 'Disponible' : 'Inactivo'} /></td>
-        </tr>
-      ))}
-    </DataTable>
-  )
-}
-
-function ServicesTable({items}: {items: Service[]}) {
-  return (
-    <DataTable headers={['Servicio', 'Duración', 'Precio', 'Estado']}>
-      {items.map((service) => (
-        <tr key={service.id}>
-          <th scope="row">
-            <span className="table-primary">{service.name}</span>
-            <span className="table-secondary">{service.description || 'Sin descripción'}</span>
-          </th>
-          <td>{service.duration_minutes} min</td>
-          <td>{euro.format(service.price)}</td>
-          <td><StatusBadge active={service.is_active} label={service.is_active ? 'Activo' : 'Inactivo'} /></td>
         </tr>
       ))}
     </DataTable>
@@ -154,8 +115,6 @@ export function DomainPage<T extends DomainItem>({kind, title, description, quer
               <div><h2>{title}</h2><p>{filteredItems.length} resultados</p></div>
             </div>
             {kind === 'clients' && <ClientsTable items={filteredItems as Client[]} />}
-            {kind === 'vinyls' && <VinylsTable items={filteredItems as Vinyl[]} />}
-            {kind === 'services' && <ServicesTable items={filteredItems as Service[]} />}
             {kind === 'reservations' && <ReservationsTable items={filteredItems as Reservation[]} />}
           </section>
         </SuccessState>

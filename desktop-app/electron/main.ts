@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import type {AdminCredentials, ApiResult, ClientCreateInput, ClientUpdateInput} from '../src/contracts'
 import {DesktopApiClient} from './api-client'
+import {isEntityId, isServiceInput, isVinylInput} from './catalog-guards'
 import {loadApiConfig} from './config'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -134,7 +135,47 @@ function registerIpcHandlers(): void {
     return apiClient ? apiClient.deleteClient(clientId) : configurationError()
   })
   ipcMain.handle('vinyls:list', () => apiClient ? apiClient.listVinyls() : configurationError())
+  ipcMain.handle('vinyls:get', (_event, vinylId: unknown) => {
+    if (!isEntityId(vinylId)) return invalidRequest('El identificador del disco no es válido.')
+    return apiClient ? apiClient.getVinyl(vinylId) : configurationError()
+  })
+  ipcMain.handle('vinyls:create', (_event, input: unknown) => {
+    if (!isVinylInput(input)) return invalidRequest('Los datos del disco no son válidos.')
+    return apiClient ? apiClient.createVinyl(input) : configurationError()
+  })
+  ipcMain.handle('vinyls:update', (_event, vinylId: unknown, input: unknown) => {
+    if (!isEntityId(vinylId) || !isVinylInput(input)) {
+      return invalidRequest('Los datos para actualizar el disco no son válidos.')
+    }
+    return apiClient ? apiClient.updateVinyl(vinylId, input) : configurationError()
+  })
+  ipcMain.handle('vinyls:remove', (_event, vinylId: unknown) => {
+    if (!isEntityId(vinylId)) return invalidRequest('El identificador del disco no es válido.')
+    return apiClient ? apiClient.deleteVinyl(vinylId) : configurationError()
+  })
   ipcMain.handle('services:list', () => apiClient ? apiClient.listServices() : configurationError())
+  ipcMain.handle('services:get', (_event, serviceId: unknown) => {
+    if (!isEntityId(serviceId)) return invalidRequest('El identificador del servicio no es válido.')
+    return apiClient ? apiClient.getService(serviceId) : configurationError()
+  })
+  ipcMain.handle('services:create', (_event, input: unknown) => {
+    if (!isServiceInput(input)) return invalidRequest('Los datos del servicio no son válidos.')
+    return apiClient ? apiClient.createService(input) : configurationError()
+  })
+  ipcMain.handle('services:update', (_event, serviceId: unknown, input: unknown) => {
+    if (!isEntityId(serviceId) || !isServiceInput(input)) {
+      return invalidRequest('Los datos para actualizar el servicio no son válidos.')
+    }
+    return apiClient ? apiClient.updateService(serviceId, input) : configurationError()
+  })
+  ipcMain.handle('services:deactivate', (_event, serviceId: unknown) => {
+    if (!isEntityId(serviceId)) return invalidRequest('El identificador del servicio no es válido.')
+    return apiClient ? apiClient.deactivateService(serviceId) : configurationError()
+  })
+  ipcMain.handle('services:remove', (_event, serviceId: unknown) => {
+    if (!isEntityId(serviceId)) return invalidRequest('El identificador del servicio no es válido.')
+    return apiClient ? apiClient.deleteService(serviceId) : configurationError()
+  })
   ipcMain.handle('reservations:list', (_event, filters: unknown) => {
     if (!isReservationFilters(filters)) return invalidRequest('Los filtros de reservas no son válidos.')
     return apiClient ? apiClient.listReservations(filters) : configurationError()

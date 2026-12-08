@@ -1432,8 +1432,202 @@
 
 .confirm-dialog__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+
+/* Catálogos de discos y servicios */
+
+.page-heading__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.badge-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.status-badge--danger {
+  color: #a9141a;
+  background: #fde4e5;
+}
+
+.status-badge--locked {
+  color: #3e4653;
+  background: #e7eaf0;
+}
+
+.status-badge--locked::before {
+  content: "🔒";
+  width: auto;
+  height: auto;
+  margin-right: 5px;
+  border-radius: 0;
+  background: none;
+  font-size: 9px;
+}
+
+.catalog-row--inactive th,
+.catalog-row--inactive td:not(:last-child) {
+  color: #727b89;
+}
+
+.catalog-stock--empty {
+  color: #a9141a !important;
+  font-weight: 700;
+}
+
+.vinyl-cover {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #292c33;
+}
+
+.vinyl-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vinyl-cover--medium {
+  width: 40px;
+  height: 40px;
+}
+
+.vinyl-cover--large {
+  width: 88px;
+  height: 88px;
+}
+
+.vinyl-cover__record {
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--brand) 0 16%, #111 17% 100%);
+}
+
+.client-drawer--wide {
+  width: min(640px, calc(100vw - 28px));
+}
+
+.catalog-form__group {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  border: 1px solid #e2e5ea;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.catalog-form__group legend {
+  padding: 0 6px;
+  color: #343a45;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.catalog-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.catalog-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.catalog-field > label {
+  color: #343a45;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.catalog-field > label span {
+  color: var(--muted);
+  font-weight: 450;
+}
+
+.catalog-field input,
+.catalog-field textarea {
+  min-height: 42px;
+  border: 1px solid #d9dee6;
+  border-radius: 7px;
+  padding: 9px 11px;
+  color: #252b34;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.catalog-field textarea {
+  resize: vertical;
+}
+
+.catalog-field input[aria-invalid="true"],
+.catalog-field textarea[aria-invalid="true"] {
+  border-color: var(--brand);
+  background: #fffafb;
+}
+
+.catalog-field input:focus-visible,
+.catalog-field textarea:focus-visible,
+.form-alert__retry:focus-visible {
+  outline: 3px solid rgba(211, 25, 31, .24);
+  outline-offset: 2px;
+}
+
+.form-alert__retry {
+  margin-top: 8px;
+  border: 1px solid #d99599;
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: #86151a;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-note {
+  margin: 0;
+  border-left: 3px solid #c3c9d3;
+  border-radius: 4px;
+  padding: 9px 12px;
+  color: #4d5665;
+  background: #f5f6f8;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.catalog-note--locked {
+  border-left-color: #3e4653;
+}
+
+.catalog-description {
+  margin: 0;
+  color: #3d4551;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.catalog-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.catalog-banner p {
+  margin: 0;
 }
 
 @media (max-width: 1120px) {
@@ -1461,6 +1655,10 @@
 }
 
 @media (max-width: 900px) {
+  .catalog-form__grid {
+    grid-template-columns: 1fr;
+  }
+
   .clients-heading {
     align-items: stretch;
     flex-direction: column;
