@@ -19,6 +19,7 @@ import {
   type ServiceSort,
   type StatusFilter,
 } from './catalog-utils'
+import {statusLabels} from './reservation-utils'
 
 type ServicesPageProps = {
   query: string
@@ -264,7 +265,7 @@ function ServiceDetailDrawer({state, undeletable, onClose, onRetry, onRetryRelat
                 {state.reservations.slice(0, 5).map((reservation, index) => (
                   <li key={reservation.id ?? `${reservation.reservation_date}-${reservation.starts_at}-${index}`}>
                     <div><strong>{formatDate(reservation.reservation_date)}</strong><span>{reservation.starts_at}–{reservation.ends_at}</span></div>
-                    <div><span>Cliente #{reservation.client_id}</span><span>{reservation.status}</span></div>
+                    <div><span>Cliente #{reservation.client_id}</span><span>{statusLabels[reservation.status]}</span></div>
                   </li>
                 ))}
               </ul>

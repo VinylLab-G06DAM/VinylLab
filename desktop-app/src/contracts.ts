@@ -99,15 +99,29 @@ export type ServiceDeleteResult = {
   service: Service
 }
 
+export const reservationStatuses = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'] as const
+
+export type ReservationStatus = typeof reservationStatuses[number]
+
+/** `Reservation` in docs/openapi/desktop_reservations.openapi.json (`date` = YYYY-MM-DD, times = HH:MM[:SS]). */
 export type Reservation = {
-  id: number | null
+  id: number
   client_id: number
   service_id: number
   reservation_date: string
   starts_at: string
   ends_at: string
-  status: string
+  status: ReservationStatus
   notes: string | null
+}
+
+/** Write payload; the server assigns `id`. PUT replaces the whole reservation. */
+export type ReservationInput = Omit<Reservation, 'id'>
+
+export type ReservationFilters = {clientId?: number; date?: string}
+
+export type ReservationDeleteResult = {
+  message: string
 }
 
 export type SessionEndReason = 'expired' | 'unauthorized'
@@ -142,6 +156,10 @@ export interface DesktopApi {
     remove: (serviceId: number) => Promise<ApiResult<ServiceDeleteResult>>
   }
   reservations: {
-    list: (filters?: {clientId?: number; date?: string}) => Promise<ApiResult<Reservation[]>>
+    list: (filters?: ReservationFilters) => Promise<ApiResult<Reservation[]>>
+    get: (reservationId: number) => Promise<ApiResult<Reservation>>
+    create: (input: ReservationInput) => Promise<ApiResult<Reservation>>
+    update: (reservationId: number, input: ReservationInput) => Promise<ApiResult<Reservation>>
+    remove: (reservationId: number) => Promise<ApiResult<ReservationDeleteResult>>
   }
 }

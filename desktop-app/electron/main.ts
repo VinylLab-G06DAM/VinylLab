@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import type {AdminCredentials, ApiResult, ClientCreateInput, ClientUpdateInput} from '../src/contracts'
 import {DesktopApiClient} from './api-client'
-import {isEntityId, isServiceInput, isVinylInput} from './catalog-guards'
+import {isEntityId, isReservationFilters, isReservationInput, isServiceInput, isVinylInput} from './catalog-guards'
 import {loadApiConfig} from './config'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -91,16 +91,6 @@ function isClientUpdateInput(value: unknown): value is ClientUpdateInput {
   return true
 }
 
-function isReservationFilters(value: unknown): value is {clientId?: number; date?: string} | undefined {
-  if (value === undefined) return true
-  if (!isRecord(value)) return false
-  const keys = Object.keys(value)
-  if (!keys.every((key) => ['clientId', 'date'].includes(key))) return false
-  if ('clientId' in value && !isClientId(value.clientId)) return false
-  if ('date' in value && (typeof value.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.date))) return false
-  return true
-}
-
 function registerIpcHandlers(): void {
   ipcMain.handle('session:get', () => apiClient?.getPublicSession() ?? null)
   ipcMain.handle('session:login', async (_event, credentials: unknown) => {
@@ -179,6 +169,24 @@ function registerIpcHandlers(): void {
   ipcMain.handle('reservations:list', (_event, filters: unknown) => {
     if (!isReservationFilters(filters)) return invalidRequest('Los filtros de reservas no son válidos.')
     return apiClient ? apiClient.listReservations(filters) : configurationError()
+  })
+  ipcMain.handle('reservations:get', (_event, reservationId: unknown) => {
+    if (!isEntityId(reservationId)) return invalidRequest('El identificador de la reserva no es válido.')
+    return apiClient ? apiClient.getReservation(reservationId) : configurationError()
+  })
+  ipcMain.handle('reservations:create', (_event, input: unknown) => {
+    if (!isReservationInput(input)) return invalidRequest('Los datos de la reserva no son válidos.')
+    return apiClient ? apiClient.createReservation(input) : configurationError()
+  })
+  ipcMain.handle('reservations:update', (_event, reservationId: unknown, input: unknown) => {
+    if (!isEntityId(reservationId) || !isReservationInput(input)) {
+      return invalidRequest('Los datos para actualizar la reserva no son válidos.')
+    }
+    return apiClient ? apiClient.updateReservation(reservationId, input) : configurationError()
+  })
+  ipcMain.handle('reservations:remove', (_event, reservationId: unknown) => {
+    if (!isEntityId(reservationId)) return invalidRequest('El identificador de la reserva no es válido.')
+    return apiClient ? apiClient.deleteReservation(reservationId) : configurationError()
   })
 }
 

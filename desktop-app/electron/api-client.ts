@@ -8,6 +8,9 @@ import type {
   ClientUpdateInput,
   PublicSession,
   Reservation,
+  ReservationDeleteResult,
+  ReservationFilters,
+  ReservationInput,
   Service,
   ServiceDeleteResult,
   ServiceInput,
@@ -16,6 +19,7 @@ import type {
   VinylDeleteResult,
   VinylInput,
 } from '../src/contracts'
+import {reservationStatuses} from '../src/contracts'
 import type {ApiConfig, ApiService} from './config'
 
 type PrivateSession = PublicSession & {token: string}
@@ -113,13 +117,37 @@ function isServiceDeleteResult(value: unknown): value is ServiceDeleteResult {
   return isRecord(value) && isString(value.message) && isService(value.service)
 }
 
+const datePattern = /^\d{4}-\d{2}-\d{2}$/
+const timePattern = /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
 function isReservation(value: unknown): value is Reservation {
   if (!isRecord(value)) return false
-  return isNullableInteger(propertyOrDefault(value, 'id', null)) &&
+  const status = propertyOrDefault(value, 'status', 'PENDING')
+  return isInteger(propertyOrDefault(value, 'id', 0)) &&
     isInteger(value.client_id) && isInteger(value.service_id) &&
-    isString(value.reservation_date) && isString(value.starts_at) &&
-    isString(value.ends_at) && isString(propertyOrDefault(value, 'status', 'pending')) &&
+    isString(value.reservation_date) && datePattern.test(value.reservation_date) &&
+    isString(value.starts_at) && timePattern.test(value.starts_at) &&
+    isString(value.ends_at) && timePattern.test(value.ends_at) &&
+    isString(status) && (reservationStatuses as readonly string[]).includes(status) &&
     isNullableString(propertyOrDefault(value, 'notes', null))
+}
+
+function normalizeReservation(value: Reservation): Reservation {
+  const record = value as unknown as JsonRecord
+  return {
+    id: propertyOrDefault(record, 'id', 0) as number,
+    client_id: value.client_id,
+    service_id: value.service_id,
+    reservation_date: value.reservation_date,
+    starts_at: value.starts_at,
+    ends_at: value.ends_at,
+    status: propertyOrDefault(record, 'status', 'PENDING') as Reservation['status'],
+    notes: propertyOrDefault(record, 'notes', null) as string | null,
+  }
+}
+
+function isReservationDeleteResult(value: unknown): value is ReservationDeleteResult {
+  return isRecord(value) && isString(value.message)
 }
 
 function isArrayOf<T>(value: unknown, guard: (item: unknown) => item is T): value is T[] {
@@ -303,12 +331,32 @@ export class DesktopApiClient {
     return result.ok ? {ok: true, data: {message: result.data.message, service: normalizeService(result.data.service)}} : result
   }
 
-  async listReservations(filters?: {clientId?: number; date?: string}): Promise<ApiResult<Reservation[]>> {
+  async listReservations(filters?: ReservationFilters): Promise<ApiResult<Reservation[]>> {
     const parameters = new URLSearchParams()
     if (filters?.clientId !== undefined) parameters.set('client_id', String(filters.clientId))
     if (filters?.date) parameters.set('date', filters.date)
     const query = parameters.size > 0 ? `?${parameters.toString()}` : ''
-    return this.list('reservations', `getreservations${query}`, isReservation, 'reservas')
+    const result = await this.list('reservations', `getreservations${query}`, isReservation, 'reservas')
+    return result.ok ? {ok: true, data: result.data.map(normalizeReservation)} : result
+  }
+
+  async getReservation(reservationId: number): Promise<ApiResult<Reservation>> {
+    const result = await this.item('reservations', `getreservations/${reservationId}`, {method: 'GET'}, isReservation, 'reserva')
+    return result.ok ? {ok: true, data: normalizeReservation(result.data)} : result
+  }
+
+  async createReservation(input: ReservationInput): Promise<ApiResult<Reservation>> {
+    const result = await this.item('reservations', 'postreservation', jsonBody('POST', input), isReservation, 'reserva creada')
+    return result.ok ? {ok: true, data: normalizeReservation(result.data)} : result
+  }
+
+  async updateReservation(reservationId: number, input: ReservationInput): Promise<ApiResult<Reservation>> {
+    const result = await this.item('reservations', `putreservation/${reservationId}`, jsonBody('PUT', input), isReservation, 'reserva actualizada')
+    return result.ok ? {ok: true, data: normalizeReservation(result.data)} : result
+  }
+
+  async deleteReservation(reservationId: number): Promise<ApiResult<ReservationDeleteResult>> {
+    return this.item('reservations', `deletereservation/${reservationId}`, {method: 'DELETE'}, isReservationDeleteResult, 'confirmación de eliminación')
   }
 
   private async item<T>(

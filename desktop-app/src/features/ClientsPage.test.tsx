@@ -95,7 +95,7 @@ describe('ClientsPage', () => {
         reservation_date: '2026-12-10',
         starts_at: '10:00:00',
         ends_at: '11:00:00',
-        status: 'confirmed',
+        status: 'CONFIRMED',
         notes: null,
       }],
     })

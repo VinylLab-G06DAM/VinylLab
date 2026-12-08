@@ -13,7 +13,7 @@ export function installDesktopApiMock(): DesktopApiMock {
     clients: {list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn()},
     vinyls: {list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn()},
     services: {list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), deactivate: vi.fn(), remove: vi.fn()},
-    reservations: {list: vi.fn()},
+    reservations: {list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn()},
   }
   vi.stubGlobal('desktopApi', mock as unknown as DesktopApi)
   return mock

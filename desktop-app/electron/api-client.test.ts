@@ -71,7 +71,7 @@ describe('DesktopApiClient clients', () => {
       reservation_date: '2026-12-10',
       starts_at: '10:00:00',
       ends_at: '11:00:00',
-      status: 'confirmed',
+      status: 'CONFIRMED',
       notes: null,
     }
     fetchMock.mockResolvedValueOnce(jsonResponse([reservation]))
@@ -198,5 +198,63 @@ describe('DesktopApiClient catálogos', () => {
 
     fetchMock.mockResolvedValueOnce(jsonResponse({detail: 'Service has reservations; deactivate it instead'}, 409))
     expect(await api.deleteService(4)).toMatchObject({ok: false, error: {kind: 'http', status: 409}})
+  })
+})
+
+describe('DesktopApiClient reservas', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+  let api: DesktopApiClient
+
+  const input = {
+    client_id: 7, service_id: 3, reservation_date: '2026-12-10', starts_at: '10:00:00',
+    ends_at: '11:00:00', status: 'PENDING' as const, notes: null,
+  }
+
+  beforeEach(() => {
+    fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    api = new DesktopApiClient(config, vi.fn())
+  })
+
+  afterEach(() => {
+    api.logout()
+    vi.unstubAllGlobals()
+  })
+
+  it('filtra por fecha y cliente y usa las rutas publicadas para el CRUD', async () => {
+    await login(api, fetchMock)
+    fetchMock.mockResolvedValueOnce(jsonResponse([{...input, id: 1}]))
+    expect(await api.listReservations({date: '2026-12-10', clientId: 7})).toEqual({ok: true, data: [{...input, id: 1}]})
+    fetchMock.mockResolvedValueOnce(jsonResponse({...input, id: 1}))
+    await api.getReservation(1)
+    fetchMock.mockResolvedValueOnce(jsonResponse({...input, id: 2}, 201))
+    await api.createReservation(input)
+    fetchMock.mockResolvedValueOnce(jsonResponse({...input, id: 2, status: 'CONFIRMED'}))
+    await api.updateReservation(2, {...input, status: 'CONFIRMED'})
+    fetchMock.mockResolvedValueOnce(jsonResponse({message: 'Reservation deleted'}))
+    expect(await api.deleteReservation(2)).toEqual({ok: true, data: {message: 'Reservation deleted'}})
+
+    const calls = fetchMock.mock.calls.slice(1).map(([url, init]) => [init.method, url.toString()])
+    expect(calls).toEqual([
+      ['GET', 'https://reservations.example.test/api/getreservations?client_id=7&date=2026-12-10'],
+      ['GET', 'https://reservations.example.test/api/getreservations/1'],
+      ['POST', 'https://reservations.example.test/api/postreservation'],
+      ['PUT', 'https://reservations.example.test/api/putreservation/2'],
+      ['DELETE', 'https://reservations.example.test/api/deletereservation/2'],
+    ])
+  })
+
+  it('distingue solape 409, error 500 y estados fuera del contrato', async () => {
+    await login(api, fetchMock)
+    fetchMock.mockResolvedValueOnce(jsonResponse({detail: 'Slot not available'}, 409))
+    const conflict = await api.createReservation(input)
+    expect(conflict).toMatchObject({ok: false, error: {kind: 'http', status: 409}})
+    if (!conflict.ok) expect(conflict.error.message).toContain('Slot not available')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({detail: 'boom'}, 500))
+    expect(await api.listReservations({date: '2026-12-10'})).toMatchObject({ok: false, error: {kind: 'http', status: 500}})
+
+    fetchMock.mockResolvedValueOnce(jsonResponse([{...input, id: 1, status: 'confirmed'}]))
+    expect(await api.listReservations()).toMatchObject({ok: false, error: {kind: 'invalid-response'}})
   })
 })

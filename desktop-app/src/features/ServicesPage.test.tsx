@@ -12,7 +12,7 @@ const free: Service = {id: 2, name: 'Audición', description: '', price: 0, dura
 
 const reservation: Reservation = {
   id: 10, client_id: 3, service_id: booked.id, reservation_date: '2026-12-10',
-  starts_at: '10:00:00', ends_at: '10:30:00', status: 'cancelled', notes: null,
+  starts_at: '10:00:00', ends_at: '10:30:00', status: 'CANCELLED', notes: null,
 }
 
 function renderPage() {
