@@ -21,9 +21,18 @@ const desktopApi: DesktopApi = {
   },
   vinyls: {
     list: () => ipcRenderer.invoke('vinyls:list'),
+    get: (vinylId) => ipcRenderer.invoke('vinyls:get', vinylId),
+    create: (input) => ipcRenderer.invoke('vinyls:create', input),
+    update: (vinylId, input) => ipcRenderer.invoke('vinyls:update', vinylId, input),
+    remove: (vinylId) => ipcRenderer.invoke('vinyls:remove', vinylId),
   },
   services: {
     list: () => ipcRenderer.invoke('services:list'),
+    get: (serviceId) => ipcRenderer.invoke('services:get', serviceId),
+    create: (input) => ipcRenderer.invoke('services:create', input),
+    update: (serviceId, input) => ipcRenderer.invoke('services:update', serviceId, input),
+    deactivate: (serviceId) => ipcRenderer.invoke('services:deactivate', serviceId),
+    remove: (serviceId) => ipcRenderer.invoke('services:remove', serviceId),
   },
   reservations: {
     list: (filters) => ipcRenderer.invoke('reservations:list', filters),

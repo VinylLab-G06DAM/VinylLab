@@ -70,17 +70,33 @@ export type Vinyl = {
   description: string | null
   label: string | null
   rental_price: number | null
-  rental_days: number | null
+  rental_days: number
   rental_available: boolean
+}
+
+/** `VinylCreate` in docs/openapi/desktop_vinyls.openapi.json; PUT replaces the whole vinyl. */
+export type VinylInput = Omit<Vinyl, 'id'>
+
+export type VinylDeleteResult = {
+  message: string
+  vinyl: Vinyl
 }
 
 export type Service = {
   id: number
   name: string
-  description: string | null
+  description: string
   price: number
   duration_minutes: number
   is_active: boolean
+}
+
+/** `ServiceCreate` in docs/openapi/desktop_services.openapi.json; PUT replaces the whole service. */
+export type ServiceInput = Omit<Service, 'id'>
+
+export type ServiceDeleteResult = {
+  message: string
+  service: Service
 }
 
 export type Reservation = {
@@ -112,9 +128,18 @@ export interface DesktopApi {
   }
   vinyls: {
     list: () => Promise<ApiResult<Vinyl[]>>
+    get: (vinylId: number) => Promise<ApiResult<Vinyl>>
+    create: (input: VinylInput) => Promise<ApiResult<Vinyl>>
+    update: (vinylId: number, input: VinylInput) => Promise<ApiResult<Vinyl>>
+    remove: (vinylId: number) => Promise<ApiResult<VinylDeleteResult>>
   }
   services: {
     list: () => Promise<ApiResult<Service[]>>
+    get: (serviceId: number) => Promise<ApiResult<Service>>
+    create: (input: ServiceInput) => Promise<ApiResult<Service>>
+    update: (serviceId: number, input: ServiceInput) => Promise<ApiResult<Service>>
+    deactivate: (serviceId: number) => Promise<ApiResult<Service>>
+    remove: (serviceId: number) => Promise<ApiResult<ServiceDeleteResult>>
   }
   reservations: {
     list: (filters?: {clientId?: number; date?: string}) => Promise<ApiResult<Reservation[]>>

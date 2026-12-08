@@ -9,8 +9,12 @@ import type {
   PublicSession,
   Reservation,
   Service,
+  ServiceDeleteResult,
+  ServiceInput,
   SessionEndReason,
   Vinyl,
+  VinylDeleteResult,
+  VinylInput,
 } from '../src/contracts'
 import type {ApiConfig, ApiService} from './config'
 
@@ -56,16 +60,57 @@ function isVinyl(value: unknown): value is Vinyl {
     isNullableString(propertyOrDefault(value, 'description', null)) &&
     isNullableString(propertyOrDefault(value, 'label', null)) &&
     isNullableNumber(propertyOrDefault(value, 'rental_price', null)) &&
-    isNullableInteger(propertyOrDefault(value, 'rental_days', null)) &&
-    isBoolean(propertyOrDefault(value, 'rental_available', false))
+    isInteger(propertyOrDefault(value, 'rental_days', 7)) &&
+    isBoolean(propertyOrDefault(value, 'rental_available', true))
 }
 
 function isService(value: unknown): value is Service {
   if (!isRecord(value)) return false
   return isInteger(value.id) && isString(value.name) &&
-    isNullableString(propertyOrDefault(value, 'description', null)) &&
+    isString(propertyOrDefault(value, 'description', '')) &&
     isFiniteNumber(value.price) && isInteger(value.duration_minutes) &&
     isBoolean(propertyOrDefault(value, 'is_active', true))
+}
+
+// Optional OpenAPI fields may be omitted by the server; fill them with the schema defaults.
+function normalizeVinyl(value: Vinyl): Vinyl {
+  const record = value as unknown as JsonRecord
+  return {
+    id: value.id,
+    name: value.name,
+    author: value.author,
+    price: value.price,
+    stock: propertyOrDefault(record, 'stock', 0) as number,
+    is_active: propertyOrDefault(record, 'is_active', true) as boolean,
+    genre: propertyOrDefault(record, 'genre', null) as string | null,
+    release_year: propertyOrDefault(record, 'release_year', null) as number | null,
+    cover_url: propertyOrDefault(record, 'cover_url', null) as string | null,
+    description: propertyOrDefault(record, 'description', null) as string | null,
+    label: propertyOrDefault(record, 'label', null) as string | null,
+    rental_price: propertyOrDefault(record, 'rental_price', null) as number | null,
+    rental_days: propertyOrDefault(record, 'rental_days', 7) as number,
+    rental_available: propertyOrDefault(record, 'rental_available', true) as boolean,
+  }
+}
+
+function normalizeService(value: Service): Service {
+  const record = value as unknown as JsonRecord
+  return {
+    id: value.id,
+    name: value.name,
+    description: propertyOrDefault(record, 'description', '') as string,
+    price: value.price,
+    duration_minutes: value.duration_minutes,
+    is_active: propertyOrDefault(record, 'is_active', true) as boolean,
+  }
+}
+
+function isVinylDeleteResult(value: unknown): value is VinylDeleteResult {
+  return isRecord(value) && isString(value.message) && isVinyl(value.vinyl)
+}
+
+function isServiceDeleteResult(value: unknown): value is ServiceDeleteResult {
+  return isRecord(value) && isString(value.message) && isService(value.service)
 }
 
 function isReservation(value: unknown): value is Reservation {
@@ -79,6 +124,10 @@ function isReservation(value: unknown): value is Reservation {
 
 function isArrayOf<T>(value: unknown, guard: (item: unknown) => item is T): value is T[] {
   return Array.isArray(value) && value.every(guard)
+}
+
+function jsonBody(method: 'POST' | 'PUT', body: unknown): RequestInit {
+  return {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}
 }
 
 function errorResult<T>(error: ApiError): ApiResult<T> {
@@ -200,11 +249,58 @@ export class DesktopApiClient {
   }
 
   async listVinyls(): Promise<ApiResult<Vinyl[]>> {
-    return this.list('vinyls', 'vinyls', isVinyl, 'discos')
+    const result = await this.list('vinyls', 'vinyls', isVinyl, 'discos')
+    return result.ok ? {ok: true, data: result.data.map(normalizeVinyl)} : result
+  }
+
+  async getVinyl(vinylId: number): Promise<ApiResult<Vinyl>> {
+    const result = await this.item('vinyls', `vinyls/${vinylId}`, {method: 'GET'}, isVinyl, 'disco')
+    return result.ok ? {ok: true, data: normalizeVinyl(result.data)} : result
+  }
+
+  async createVinyl(input: VinylInput): Promise<ApiResult<Vinyl>> {
+    const result = await this.item('vinyls', 'vinyls', jsonBody('POST', input), isVinyl, 'disco creado')
+    return result.ok ? {ok: true, data: normalizeVinyl(result.data)} : result
+  }
+
+  async updateVinyl(vinylId: number, input: VinylInput): Promise<ApiResult<Vinyl>> {
+    const result = await this.item('vinyls', `vinyls/${vinylId}`, jsonBody('PUT', input), isVinyl, 'disco actualizado')
+    return result.ok ? {ok: true, data: normalizeVinyl(result.data)} : result
+  }
+
+  async deleteVinyl(vinylId: number): Promise<ApiResult<VinylDeleteResult>> {
+    const result = await this.item('vinyls', `vinyls/${vinylId}`, {method: 'DELETE'}, isVinylDeleteResult, 'confirmación de eliminación')
+    return result.ok ? {ok: true, data: {message: result.data.message, vinyl: normalizeVinyl(result.data.vinyl)}} : result
   }
 
   async listServices(): Promise<ApiResult<Service[]>> {
-    return this.list('services', 'services', isService, 'servicios')
+    const result = await this.list('services', 'services', isService, 'servicios')
+    return result.ok ? {ok: true, data: result.data.map(normalizeService)} : result
+  }
+
+  async getService(serviceId: number): Promise<ApiResult<Service>> {
+    const result = await this.item('services', `services/${serviceId}`, {method: 'GET'}, isService, 'servicio')
+    return result.ok ? {ok: true, data: normalizeService(result.data)} : result
+  }
+
+  async createService(input: ServiceInput): Promise<ApiResult<Service>> {
+    const result = await this.item('services', 'services', jsonBody('POST', input), isService, 'servicio creado')
+    return result.ok ? {ok: true, data: normalizeService(result.data)} : result
+  }
+
+  async updateService(serviceId: number, input: ServiceInput): Promise<ApiResult<Service>> {
+    const result = await this.item('services', `services/${serviceId}`, jsonBody('PUT', input), isService, 'servicio actualizado')
+    return result.ok ? {ok: true, data: normalizeService(result.data)} : result
+  }
+
+  async deactivateService(serviceId: number): Promise<ApiResult<Service>> {
+    const result = await this.item('services', `services/${serviceId}/deactivate`, {method: 'PATCH'}, isService, 'servicio desactivado')
+    return result.ok ? {ok: true, data: normalizeService(result.data)} : result
+  }
+
+  async deleteService(serviceId: number): Promise<ApiResult<ServiceDeleteResult>> {
+    const result = await this.item('services', `services/${serviceId}`, {method: 'DELETE'}, isServiceDeleteResult, 'confirmación de eliminación')
+    return result.ok ? {ok: true, data: {message: result.data.message, service: normalizeService(result.data.service)}} : result
   }
 
   async listReservations(filters?: {clientId?: number; date?: string}): Promise<ApiResult<Reservation[]>> {
