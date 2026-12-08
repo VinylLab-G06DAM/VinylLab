@@ -35,6 +35,28 @@ export type Client = {
   is_active: boolean
 }
 
+export type ClientCreateInput = {
+  name: string
+  email: string
+  password: string
+  phone: string | null
+  avatar: string | null
+  is_active: boolean
+}
+
+export type ClientUpdateInput = {
+  name?: string
+  email?: string
+  phone?: string | null
+  avatar?: string | null
+  is_active?: boolean
+}
+
+export type ClientDeleteResult = {
+  message: string
+  client: Client
+}
+
 export type Vinyl = {
   id: number
   name: string
@@ -83,6 +105,10 @@ export interface DesktopApi {
   }
   clients: {
     list: () => Promise<ApiResult<Client[]>>
+    get: (clientId: number) => Promise<ApiResult<Client>>
+    create: (input: ClientCreateInput) => Promise<ApiResult<Client>>
+    update: (clientId: number, input: ClientUpdateInput) => Promise<ApiResult<Client>>
+    remove: (clientId: number) => Promise<ApiResult<ClientDeleteResult>>
   }
   vinyls: {
     list: () => Promise<ApiResult<Vinyl[]>>
@@ -91,6 +117,6 @@ export interface DesktopApi {
     list: () => Promise<ApiResult<Service[]>>
   }
   reservations: {
-    list: () => Promise<ApiResult<Reservation[]>>
+    list: (filters?: {clientId?: number; date?: string}) => Promise<ApiResult<Reservation[]>>
   }
 }
