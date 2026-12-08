@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock --port 5174 --strictPort",
+    "capture:screens": "electron scripts/capture-screens.mjs",
     "build": "tsc && vite build && electron-builder",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

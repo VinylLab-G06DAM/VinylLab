@@ -29,11 +29,13 @@
 - [x] T013 Implementar creación, confirmación, cancelación y reasignación.
 - [x] T014 Implementar CRUD y desactivación de servicios.
 - [ ] T015 Especificar y aprobar horarios/festivos antes de añadir su UI.
-- [ ] T016 Añadir mocks y pruebas de `200/201/400/401/404/409/500`.
+- [x] T016 Añadir mocks y pruebas de `200/201/400/401/404/409/500`.
 
 ## C. Integración y entrega
 
 - [ ] T020 Ejecutar el E2E móvil–desktop y conservar evidencia reproducible.
+  E2E automatizado sobre las APIs (`tests/test_mobile_desktop_e2e.py`) en verde;
+  falta el recorrido manual con emulador descrito en `docs/desktop-e2e.md`.
 - [ ] T021 Crear la memoria técnica en PDF o DOCX.
 - [ ] T022 Grabar el vídeo de hasta tres minutos o adjuntar el guion ejecutado.
 - [ ] T023 Crear el soporte PDF o PPTX para la defensa de cinco minutos.

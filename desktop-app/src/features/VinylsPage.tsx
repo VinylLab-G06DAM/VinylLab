@@ -537,7 +537,7 @@ export function VinylsPage({query, onQueryChange}: VinylsPageProps) {
                 <label className="clients-search" htmlFor="vinyls-search">
                   <img src={searchIcon} alt="" width="18" height="18" />
                   <span className="sr-only">Buscar discos</span>
-                  <input id="vinyls-search" type="search" value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Título, artista, género, sello o ID…" />
+                  <input id="vinyls-search" type="search" value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Título, artista o sello…" />
                 </label>
                 <label><span>Estado</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label>
                 <label><span>Stock</span><select value={stockFilter} onChange={(event) => setStockFilter(event.target.value as StockFilter)}><option value="all">Todo</option><option value="in-stock">Con stock</option><option value="out-of-stock">Sin stock</option></select></label>

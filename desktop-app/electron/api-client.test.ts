@@ -145,6 +145,41 @@ describe('DesktopApiClient clients', () => {
     expect(onSessionEnded).toHaveBeenCalledWith('expired')
     expect(api.getPublicSession()).toBeNull()
   })
+
+  it('no llama a la API sin sesión y no expone el token en la sesión pública', async () => {
+    expect(await api.listClients()).toMatchObject({ok: false, error: {kind: 'unauthorized'}})
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await login(api, fetchMock)
+    const session = api.getPublicSession()
+    expect(session).toMatchObject({username: 'admin'})
+    expect(JSON.stringify(session)).not.toContain('admin-token')
+
+    api.logout()
+    expect(api.getPublicSession()).toBeNull()
+    expect(onSessionEnded).not.toHaveBeenCalled()
+  })
+
+  it('distingue credenciales inválidas de una respuesta de login incompatible', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({detail: 'Invalid credentials'}, 401))
+    expect(await api.login({username: 'admin', password: 'bad'})).toMatchObject({
+      ok: false, error: {kind: 'unauthorized', message: 'El usuario o la contraseña no son válidos.'},
+    })
+    expect(onSessionEnded).not.toHaveBeenCalled()
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({access_token: 'x', token_type: 'mac', expires_in: 60}))
+    expect(await api.login({username: 'admin', password: 'secret'})).toMatchObject({ok: false, error: {kind: 'invalid-response'}})
+    expect(api.getPublicSession()).toBeNull()
+  })
+
+  it('trata 500 y cuerpos no JSON como errores recuperables', async () => {
+    await login(api, fetchMock)
+    fetchMock.mockResolvedValueOnce(jsonResponse({detail: 'boom'}, 500))
+    expect(await api.listClients()).toMatchObject({ok: false, error: {kind: 'http', status: 500}})
+    fetchMock.mockResolvedValueOnce(new Response('<html>Bad gateway</html>', {status: 502, headers: {'Content-Type': 'text/html'}}))
+    expect(await api.listClients()).toMatchObject({ok: false, error: {kind: 'invalid-response', status: 502}})
+    expect(api.getPublicSession()).not.toBeNull()
+  })
 })
 
 describe('DesktopApiClient catálogos', () => {
