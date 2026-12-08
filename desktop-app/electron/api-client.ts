@@ -6,6 +6,10 @@ import type {
   ClientCreateInput,
   ClientDeleteResult,
   ClientUpdateInput,
+  FulfillmentTarget,
+  Order,
+  OrderLine,
+  PaymentTarget,
   PublicSession,
   Reservation,
   ReservationDeleteResult,
@@ -15,12 +19,13 @@ import type {
   ServiceDeleteResult,
   ServiceInput,
   SessionEndReason,
+  ShippingAddress,
   Vinyl,
   VinylDeleteResult,
   VinylInput,
 } from '../src/contracts'
-import {reservationStatuses} from '../src/contracts'
-import type {ApiConfig, ApiService} from './config'
+import {deliveryMethods, fulfillmentStatuses, paymentMethods, paymentStatuses, reservationStatuses} from '../src/contracts'
+import {environmentKeys, type ApiConfig, type ApiService} from './config'
 
 type PrivateSession = PublicSession & {token: string}
 type JsonRecord = Record<string, unknown>
@@ -148,6 +153,73 @@ function normalizeReservation(value: Reservation): Reservation {
 
 function isReservationDeleteResult(value: unknown): value is ReservationDeleteResult {
   return isRecord(value) && isString(value.message)
+}
+
+const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
+  isString(value) && (values as readonly string[]).includes(value)
+
+const orderDateFields = [
+  'payment_expires_at', 'payment_expired_at', 'paid_at', 'refund_requested_at', 'refunded_at',
+  'refund_failed_at', 'cancelled_at',
+] as const
+
+function isOrderLine(value: unknown): value is OrderLine {
+  return isRecord(value) && isInteger(value.id) && isInteger(value.vinyl_id) && isString(value.vinyl_name) &&
+    isInteger(value.quantity) && isFiniteNumber(value.unit_price) && isFiniteNumber(value.line_total)
+}
+
+function isShippingAddress(value: unknown): value is ShippingAddress {
+  return isRecord(value) && ['name', 'address', 'postal_code', 'city', 'province', 'phone'].every((key) => isString(value[key])) &&
+    isString(propertyOrDefault(value, 'country', 'ES'))
+}
+
+function isOrder(value: unknown): value is Order {
+  if (!isRecord(value)) return false
+  const address = propertyOrDefault(value, 'shipping_address', null)
+  return isInteger(value.id) && isInteger(value.client_id) &&
+    isOneOf(deliveryMethods, value.delivery_method) && isOneOf(paymentMethods, value.payment_method) &&
+    isOneOf(fulfillmentStatuses, value.fulfillment_status) && isOneOf(paymentStatuses, value.payment_status) &&
+    isFiniteNumber(value.subtotal) && isFiniteNumber(value.shipping_cost) && isFiniteNumber(value.total) &&
+    (address === null || isShippingAddress(address)) &&
+    orderDateFields.every((key) => isNullableString(propertyOrDefault(value, key, null))) &&
+    isNullableString(propertyOrDefault(value, 'refund_failure_reason', null)) &&
+    isString(value.created_at) && isString(value.updated_at) &&
+    isArrayOf(value.lines, isOrderLine)
+}
+
+// The renderer only receives the operational fields; idempotency keys and Stripe identifiers stay in the main process.
+function normalizeOrder(value: Order): Order {
+  const record = value as unknown as JsonRecord
+  const address = propertyOrDefault(record, 'shipping_address', null) as ShippingAddress | null
+  return {
+    id: value.id,
+    client_id: value.client_id,
+    delivery_method: value.delivery_method,
+    payment_method: value.payment_method,
+    fulfillment_status: value.fulfillment_status,
+    payment_status: value.payment_status,
+    subtotal: value.subtotal,
+    shipping_cost: value.shipping_cost,
+    total: value.total,
+    shipping_address: address && {
+      name: address.name, address: address.address, postal_code: address.postal_code, city: address.city,
+      province: address.province, phone: address.phone, country: propertyOrDefault(address as unknown as JsonRecord, 'country', 'ES') as string,
+    },
+    payment_expires_at: propertyOrDefault(record, 'payment_expires_at', null) as string | null,
+    payment_expired_at: propertyOrDefault(record, 'payment_expired_at', null) as string | null,
+    paid_at: propertyOrDefault(record, 'paid_at', null) as string | null,
+    refund_requested_at: propertyOrDefault(record, 'refund_requested_at', null) as string | null,
+    refunded_at: propertyOrDefault(record, 'refunded_at', null) as string | null,
+    refund_failed_at: propertyOrDefault(record, 'refund_failed_at', null) as string | null,
+    refund_failure_reason: propertyOrDefault(record, 'refund_failure_reason', null) as string | null,
+    cancelled_at: propertyOrDefault(record, 'cancelled_at', null) as string | null,
+    created_at: value.created_at,
+    updated_at: value.updated_at,
+    lines: value.lines.map((line) => ({
+      id: line.id, vinyl_id: line.vinyl_id, vinyl_name: line.vinyl_name, quantity: line.quantity,
+      unit_price: line.unit_price, line_total: line.line_total,
+    })),
+  }
 }
 
 function isArrayOf<T>(value: unknown, guard: (item: unknown) => item is T): value is T[] {
@@ -359,6 +431,26 @@ export class DesktopApiClient {
     return this.item('reservations', `deletereservation/${reservationId}`, {method: 'DELETE'}, isReservationDeleteResult, 'confirmación de eliminación')
   }
 
+  async listOrders(): Promise<ApiResult<Order[]>> {
+    const result = await this.list('orders', 'orders', isOrder, 'pedidos')
+    return result.ok ? {ok: true, data: result.data.map(normalizeOrder)} : result
+  }
+
+  async getOrder(orderId: number): Promise<ApiResult<Order>> {
+    const result = await this.item('orders', `orders/${orderId}`, {method: 'GET'}, isOrder, 'pedido')
+    return result.ok ? {ok: true, data: normalizeOrder(result.data)} : result
+  }
+
+  async updateOrderFulfillment(orderId: number, status: FulfillmentTarget): Promise<ApiResult<Order>> {
+    const result = await this.item('orders', `orders/${orderId}/fulfillment`, jsonBody('PUT', {status}), isOrder, 'pedido actualizado')
+    return result.ok ? {ok: true, data: normalizeOrder(result.data)} : result
+  }
+
+  async updateOrderPayment(orderId: number, status: PaymentTarget): Promise<ApiResult<Order>> {
+    const result = await this.item('orders', `orders/${orderId}/payment`, jsonBody('PUT', {status}), isOrder, 'pedido actualizado')
+    return result.ok ? {ok: true, data: normalizeOrder(result.data)} : result
+  }
+
   private async item<T>(
     service: ApiService,
     path: string,
@@ -410,8 +502,15 @@ export class DesktopApiClient {
     }
 
     let response: Response
+    const baseUrl = this.config[service]
+    if (!baseUrl) {
+      return errorResult({
+        kind: 'configuration',
+        message: `La API de ${service === 'orders' ? 'pedidos' : service} no está configurada. Define ${environmentKeys[service]} y reinicia la aplicación.`,
+      })
+    }
     try {
-      response = await fetch(new URL(path, this.config[service]), {...init, headers})
+      response = await fetch(new URL(path, baseUrl), {...init, headers})
     } catch {
       return errorResult({
         kind: 'network',

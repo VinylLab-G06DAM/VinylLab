@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {isReservationFilters, isReservationInput, isServiceInput, isVinylInput} from './catalog-guards'
+import {isFulfillmentTarget, isPaymentTarget, isReservationFilters, isReservationInput, isServiceInput, isVinylInput} from './catalog-guards'
 
 const vinyl = {
   name: 'Disco', author: 'Grupo', price: 10, stock: 0, is_active: true, genre: null,
@@ -41,5 +41,12 @@ describe('catalog IPC guards', () => {
     expect(isReservationInput({...reservation, id: 4})).toBe(false)
     expect(isReservationFilters({date: '2026-12-10', clientId: 3})).toBe(true)
     expect(isReservationFilters({date: '10/12/2026'})).toBe(false)
+  })
+
+  it('solo acepta los destinos de preparación y pago publicados', () => {
+    expect(['PREPARING', 'READY', 'DELIVERED'].every(isFulfillmentTarget)).toBe(true)
+    expect(isFulfillmentTarget('CANCELLED')).toBe(false)
+    expect(isPaymentTarget('PAID') && isPaymentTarget('REFUNDED')).toBe(true)
+    expect(isPaymentTarget('REFUND_PENDING')).toBe(false)
   })
 })

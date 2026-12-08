@@ -1,8 +1,11 @@
-import {useEffect, useMemo, useRef, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import type {PublicSession} from '../contracts'
 import {BusyButton} from '../components/StateViews'
 import {ClientsPage} from './ClientsPage'
+import {DashboardPage} from './DashboardPage'
+import {DiscReservationsPage} from './DiscReservationsPage'
 import {ReservationsPage} from './ReservationsPage'
+import {SettingsPage} from './SettingsPage'
 import {ServicesPage} from './ServicesPage'
 import {VinylsPage} from './VinylsPage'
 import logo from '../assets/figma/raw-3.png'
@@ -10,13 +13,14 @@ import homeIcon from '../assets/figma/icon-0.svg'
 import servicesIcon from '../assets/figma/icon-1.svg'
 import vinylsIcon from '../assets/figma/icon-3.svg'
 import reservationsIcon from '../assets/figma/icon-14.svg'
+import discReservationsIcon from '../assets/icons/disc-reservations.svg'
 import clientsIcon from '../assets/figma/icon-8.svg'
 import settingsIcon from '../assets/figma/icon-12.svg'
 import searchIcon from '../assets/figma/icon-6.svg'
 import notificationIcon from '../assets/figma/icon-15.svg'
 import chevronIcon from '../assets/figma/icon-10.svg'
 
-type Route = 'inicio' | 'servicios' | 'discos' | 'reservas' | 'clientes' | 'configuracion'
+type Route = 'inicio' | 'servicios' | 'discos' | 'reservas' | 'reservas-discos' | 'clientes' | 'configuracion'
 
 type AdminShellProps = {
   session: PublicSession
@@ -28,6 +32,7 @@ const navigation: Array<{route: Route; label: string; icon: string}> = [
   {route: 'servicios', label: 'Servicios', icon: servicesIcon},
   {route: 'discos', label: 'Discos', icon: vinylsIcon},
   {route: 'reservas', label: 'Reservas', icon: reservationsIcon},
+  {route: 'reservas-discos', label: 'Reservas de discos', icon: discReservationsIcon},
   {route: 'clientes', label: 'Clientes', icon: clientsIcon},
   {route: 'configuracion', label: 'Configuración', icon: settingsIcon},
 ]
@@ -52,73 +57,6 @@ function useRoute(): Route {
   }, [])
 
   return route
-}
-
-function HomePage({username}: {username: string}) {
-  const formattedDate = useMemo(() => new Intl.DateTimeFormat('es-ES', {
-    weekday: 'long', day: 'numeric', month: 'long',
-  }).format(new Date()), [])
-
-  const shortcuts = navigation.filter(({route}) => !['inicio', 'configuracion'].includes(route))
-
-  return (
-    <>
-      <header className="page-heading page-heading--home">
-        <div>
-          <p className="eyebrow">Panel operativo</p>
-          <h1 tabIndex={-1}>Buenos días, {username}</h1>
-          <p>Resumen de la tienda · Hoy, {formattedDate}</p>
-        </div>
-      </header>
-
-      <section className="shortcut-grid" aria-labelledby="shortcut-title">
-        <div className="section-heading">
-          <div>
-            <h2 id="shortcut-title">Accesos rápidos</h2>
-            <p>Consulta los datos vigentes de cada API administrativa.</p>
-          </div>
-        </div>
-        <div className="shortcut-grid__items">
-          {shortcuts.map((item) => (
-            <a className="shortcut-card" href={`#/${item.route}`} key={item.route}>
-              <span className="shortcut-card__icon"><img src={item.icon} alt="" /></span>
-              <span><strong>{item.label}</strong><small>Abrir sección</small></span>
-              <span aria-hidden="true">→</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="scope-note" aria-labelledby="scope-title">
-        <span className="scope-note__mark" aria-hidden="true">i</span>
-        <div>
-          <h2 id="scope-title">Información basada en los contratos</h2>
-          <p>El inicio no muestra métricas ni alertas inventadas. Cada sección consulta únicamente las operaciones publicadas por sus APIs.</p>
-        </div>
-      </section>
-    </>
-  )
-}
-
-function SettingsPage() {
-  return (
-    <>
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">Administración</p>
-          <h1 tabIndex={-1}>Configuración</h1>
-          <p>Preferencias y datos generales de Vinyl Lab.</p>
-        </div>
-      </header>
-      <section className="content-card settings-card" aria-labelledby="settings-title">
-        <div className="settings-card__icon"><img src={settingsIcon} alt="" /></div>
-        <div>
-          <h2 id="settings-title">Configuración no disponible</h2>
-          <p>Las APIs actuales no publican un contrato para horarios, tienda, equipo o notificaciones. Estos controles se habilitarán cuando exista persistencia administrativa aprobada.</p>
-        </div>
-      </section>
-    </>
-  )
 }
 
 export function AdminShell({session, onLogout}: AdminShellProps) {
@@ -207,12 +145,13 @@ export function AdminShell({session, onLogout}: AdminShellProps) {
         </header>
 
         <main className="page-content" ref={contentRef}>
-          {route === 'inicio' && <HomePage username={session.username} />}
+          {route === 'inicio' && <DashboardPage username={session.username} />}
           {route === 'servicios' && <ServicesPage query={query} onQueryChange={setQuery} />}
           {route === 'discos' && <VinylsPage query={query} onQueryChange={setQuery} />}
           {route === 'reservas' && <ReservationsPage query={query} onQueryChange={setQuery} />}
           {route === 'clientes' && <ClientsPage query={query} onQueryChange={setQuery} />}
-          {route === 'configuracion' && <SettingsPage />}
+          {route === 'reservas-discos' && <DiscReservationsPage query={query} onQueryChange={setQuery} />}
+          {route === 'configuracion' && <SettingsPage session={session} />}
         </main>
       </div>
     </div>

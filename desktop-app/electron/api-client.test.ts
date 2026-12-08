@@ -7,6 +7,7 @@ const config: ApiConfig = {
   vinyls: new URL('https://vinyls.example.test/api/'),
   services: new URL('https://services.example.test/api/'),
   reservations: new URL('https://reservations.example.test/api/'),
+  orders: new URL('https://orders.example.test/api/'),
 }
 
 const client = {
@@ -256,5 +257,58 @@ describe('DesktopApiClient reservas', () => {
 
     fetchMock.mockResolvedValueOnce(jsonResponse([{...input, id: 1, status: 'confirmed'}]))
     expect(await api.listReservations()).toMatchObject({ok: false, error: {kind: 'invalid-response'}})
+  })
+})
+
+describe('DesktopApiClient pedidos', () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  const serverOrder = {
+    id: 5, client_id: 7, idempotency_key: 'checkout-12345678', delivery_method: 'PICKUP', payment_method: 'IN_STORE',
+    fulfillment_status: 'READY', payment_status: 'PENDING', subtotal: 25, shipping_cost: 0, total: 25,
+    shipping_address: null, payment_expires_at: null, payment_expired_at: null, stripe_payment_intent_id: 'pi_secret',
+    stripe_refund_id: null, paid_at: null, refund_requested_at: null, refunded_at: null, refund_failed_at: null,
+    refund_failure_reason: null, stock_restored_at: null, cancelled_at: null,
+    created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z',
+    lines: [{id: 1, vinyl_id: 3, vinyl_name: 'Kind of Blue', quantity: 1, unit_price: 25, line_total: 25}],
+  }
+
+  beforeEach(() => {
+    fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('usa las rutas administrativas y no expone claves internas al renderer', async () => {
+    const api = new DesktopApiClient(config, vi.fn())
+    await login(api, fetchMock)
+    fetchMock.mockResolvedValueOnce(jsonResponse([serverOrder]))
+    const list = await api.listOrders()
+    expect(list.ok && list.data[0]).toMatchObject({id: 5, fulfillment_status: 'READY'})
+    expect(list.ok && 'idempotency_key' in list.data[0]).toBe(false)
+    expect(list.ok && 'stripe_payment_intent_id' in list.data[0]).toBe(false)
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({...serverOrder, payment_status: 'PAID'}))
+    await api.updateOrderPayment(5, 'PAID')
+    fetchMock.mockResolvedValueOnce(jsonResponse({...serverOrder, payment_status: 'PAID', fulfillment_status: 'DELIVERED'}))
+    await api.updateOrderFulfillment(5, 'DELIVERED')
+    const calls = fetchMock.mock.calls.slice(1).map(([url, init]) => [init.method, url.toString(), init.body])
+    expect(calls).toEqual([
+      ['GET', 'https://orders.example.test/api/orders', undefined],
+      ['PUT', 'https://orders.example.test/api/orders/5/payment', '{"status":"PAID"}'],
+      ['PUT', 'https://orders.example.test/api/orders/5/fulfillment', '{"status":"DELIVERED"}'],
+    ])
+    api.logout()
+  })
+
+  it('devuelve un error de configuración sin llamar a la red si falta la URL de pedidos', async () => {
+    const api = new DesktopApiClient({...config, orders: null}, vi.fn())
+    await login(api, fetchMock)
+    expect(await api.listOrders()).toMatchObject({ok: false, error: {kind: 'configuration'}})
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    api.logout()
   })
 })
