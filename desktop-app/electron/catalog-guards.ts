@@ -1,4 +1,4 @@
-import type {ReservationFilters, ReservationInput, ServiceInput, VinylInput} from '../src/contracts'
+import type {FulfillmentTarget, PaymentTarget, ReservationFilters, ReservationInput, ServiceInput, VinylInput} from '../src/contracts'
 import {reservationStatuses} from '../src/contracts'
 
 // Structural checks mirroring VinylCreate/ServiceCreate in docs/openapi plus the SQL column limits;
@@ -95,4 +95,11 @@ export function isReservationFilters(value: unknown): value is ReservationFilter
   if ('clientId' in value && !isEntityId(value.clientId)) return false
   if ('date' in value && !isIsoDate(value.date)) return false
   return true
+}
+export function isFulfillmentTarget(value: unknown): value is FulfillmentTarget {
+  return value === 'PREPARING' || value === 'READY' || value === 'DELIVERED'
+}
+
+export function isPaymentTarget(value: unknown): value is PaymentTarget {
+  return value === 'PAID' || value === 'REFUNDED'
 }

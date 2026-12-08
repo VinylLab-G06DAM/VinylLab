@@ -126,6 +126,64 @@ export type ReservationDeleteResult = {
 
 export type SessionEndReason = 'expired' | 'unauthorized'
 
+export const fulfillmentStatuses = ['PENDING', 'PREPARING', 'READY', 'DELIVERED', 'CANCELLED'] as const
+export const paymentStatuses = ['PENDING', 'PAID', 'REFUND_PENDING', 'REFUNDED', 'CANCELLED'] as const
+export const deliveryMethods = ['PICKUP', 'SHIPPING'] as const
+export const paymentMethods = ['IN_STORE', 'ONLINE'] as const
+
+export type FulfillmentStatus = typeof fulfillmentStatuses[number]
+export type PaymentStatus = typeof paymentStatuses[number]
+export type DeliveryMethod = typeof deliveryMethods[number]
+export type PaymentMethod = typeof paymentMethods[number]
+
+/** Targets accepted by `PUT /orders/{id}/fulfillment` and `PUT /orders/{id}/payment`. */
+export type FulfillmentTarget = Extract<FulfillmentStatus, 'PREPARING' | 'READY' | 'DELIVERED'>
+export type PaymentTarget = Extract<PaymentStatus, 'PAID' | 'REFUNDED'>
+
+export type OrderLine = {
+  id: number
+  vinyl_id: number
+  vinyl_name: string
+  quantity: number
+  unit_price: number
+  line_total: number
+}
+
+export type ShippingAddress = {
+  name: string
+  address: string
+  postal_code: string
+  city: string
+  province: string
+  phone: string
+  country: string
+}
+
+/** `Order` in docs/openapi/desktop_orders.openapi.json (date-times are ISO 8601 strings). */
+export type Order = {
+  id: number
+  client_id: number
+  delivery_method: DeliveryMethod
+  payment_method: PaymentMethod
+  fulfillment_status: FulfillmentStatus
+  payment_status: PaymentStatus
+  subtotal: number
+  shipping_cost: number
+  total: number
+  shipping_address: ShippingAddress | null
+  payment_expires_at: string | null
+  payment_expired_at: string | null
+  paid_at: string | null
+  refund_requested_at: string | null
+  refunded_at: string | null
+  refund_failed_at: string | null
+  refund_failure_reason: string | null
+  cancelled_at: string | null
+  created_at: string
+  updated_at: string
+  lines: OrderLine[]
+}
+
 export interface DesktopApi {
   session: {
     get: () => Promise<PublicSession | null>
@@ -161,5 +219,11 @@ export interface DesktopApi {
     create: (input: ReservationInput) => Promise<ApiResult<Reservation>>
     update: (reservationId: number, input: ReservationInput) => Promise<ApiResult<Reservation>>
     remove: (reservationId: number) => Promise<ApiResult<ReservationDeleteResult>>
+  }
+  orders: {
+    list: () => Promise<ApiResult<Order[]>>
+    get: (orderId: number) => Promise<ApiResult<Order>>
+    updateFulfillment: (orderId: number, status: FulfillmentTarget) => Promise<ApiResult<Order>>
+    updatePayment: (orderId: number, status: PaymentTarget) => Promise<ApiResult<Order>>
   }
 }

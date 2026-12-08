@@ -41,6 +41,12 @@ const desktopApi: DesktopApi = {
     update: (reservationId, input) => ipcRenderer.invoke('reservations:update', reservationId, input),
     remove: (reservationId) => ipcRenderer.invoke('reservations:remove', reservationId),
   },
+  orders: {
+    list: () => ipcRenderer.invoke('orders:list'),
+    get: (orderId) => ipcRenderer.invoke('orders:get', orderId),
+    updateFulfillment: (orderId, status) => ipcRenderer.invoke('orders:fulfillment', orderId, status),
+    updatePayment: (orderId, status) => ipcRenderer.invoke('orders:payment', orderId, status),
+  },
 }
 
 contextBridge.exposeInMainWorld('desktopApi', desktopApi)

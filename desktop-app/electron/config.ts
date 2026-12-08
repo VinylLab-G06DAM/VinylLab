@@ -1,12 +1,16 @@
-export type ApiService = 'clients' | 'vinyls' | 'services' | 'reservations'
+type RequiredApiService = 'clients' | 'vinyls' | 'services' | 'reservations'
 
-export type ApiConfig = Record<ApiService, URL>
+export type ApiService = RequiredApiService | 'orders'
 
-const environmentKeys: Record<ApiService, string> = {
+/** `orders` is optional: without it the desktop still works and only the disc reservations screen is unavailable. */
+export type ApiConfig = Record<RequiredApiService, URL> & {orders: URL | null}
+
+export const environmentKeys: Record<ApiService, string> = {
   clients: 'VINYLLAB_DESKTOP_CLIENTS_API_URL',
   vinyls: 'VINYLLAB_DESKTOP_VINYLS_API_URL',
   services: 'VINYLLAB_DESKTOP_SERVICES_API_URL',
   reservations: 'VINYLLAB_DESKTOP_RESERVATIONS_API_URL',
+  orders: 'VINYLLAB_DESKTOP_ORDERS_API_URL',
 }
 
 function parseBaseUrl(service: ApiService, isPackaged: boolean): URL {
@@ -50,5 +54,6 @@ export function loadApiConfig(isPackaged: boolean): ApiConfig {
     vinyls: parseBaseUrl('vinyls', isPackaged),
     services: parseBaseUrl('services', isPackaged),
     reservations: parseBaseUrl('reservations', isPackaged),
+    orders: process.env[environmentKeys.orders]?.trim() ? parseBaseUrl('orders', isPackaged) : null,
   }
 }

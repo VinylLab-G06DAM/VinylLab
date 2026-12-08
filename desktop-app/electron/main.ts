@@ -3,7 +3,15 @@ import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 import type {AdminCredentials, ApiResult, ClientCreateInput, ClientUpdateInput} from '../src/contracts'
 import {DesktopApiClient} from './api-client'
-import {isEntityId, isReservationFilters, isReservationInput, isServiceInput, isVinylInput} from './catalog-guards'
+import {
+  isEntityId,
+  isFulfillmentTarget,
+  isPaymentTarget,
+  isReservationFilters,
+  isReservationInput,
+  isServiceInput,
+  isVinylInput,
+} from './catalog-guards'
 import {loadApiConfig} from './config'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -187,6 +195,19 @@ function registerIpcHandlers(): void {
   ipcMain.handle('reservations:remove', (_event, reservationId: unknown) => {
     if (!isEntityId(reservationId)) return invalidRequest('El identificador de la reserva no es válido.')
     return apiClient ? apiClient.deleteReservation(reservationId) : configurationError()
+  })
+  ipcMain.handle('orders:list', () => apiClient ? apiClient.listOrders() : configurationError())
+  ipcMain.handle('orders:get', (_event, orderId: unknown) => {
+    if (!isEntityId(orderId)) return invalidRequest('El identificador del pedido no es válido.')
+    return apiClient ? apiClient.getOrder(orderId) : configurationError()
+  })
+  ipcMain.handle('orders:fulfillment', (_event, orderId: unknown, status: unknown) => {
+    if (!isEntityId(orderId) || !isFulfillmentTarget(status)) return invalidRequest('El cambio de preparación no es válido.')
+    return apiClient ? apiClient.updateOrderFulfillment(orderId, status) : configurationError()
+  })
+  ipcMain.handle('orders:payment', (_event, orderId: unknown, status: unknown) => {
+    if (!isEntityId(orderId) || !isPaymentTarget(status)) return invalidRequest('El cambio de pago no es válido.')
+    return apiClient ? apiClient.updateOrderPayment(orderId, status) : configurationError()
   })
 }
 

@@ -47,6 +47,7 @@ clientes a la vez:
 | `VINYLLAB_DESKTOP_VINYLS_API_URL` | `http://127.0.0.1:8101` | `desktop_vinyls.openapi.json` | `desktop.vinyl_desktop_api:app` |
 | `VINYLLAB_DESKTOP_SERVICES_API_URL` | `http://127.0.0.1:8102` | `desktop_services.openapi.json` | `desktop.service_desktop_api:app` |
 | `VINYLLAB_DESKTOP_RESERVATIONS_API_URL` | `http://127.0.0.1:8103` | `desktop_reservations.openapi.json` | `desktop.reservation_desktop_api:app` |
+| `VINYLLAB_DESKTOP_ORDERS_API_URL` (opcional) | `http://127.0.0.1:8104` | `desktop_orders.openapi.json` | `desktop.order_desktop_api:app` |
 
 `desktop-app/.env.example` documenta los valores locales. La carga efectiva se
 implementa en #54. Las variables no usan el prefijo `VITE_`: deben ser leídas y
@@ -57,9 +58,12 @@ Producción exige URL absolutas HTTPS.
 Bearer JWT pertenecen al servidor o a la memoria del proceso principal. Nunca
 se escriben en `.env`, `localStorage`, logs, IPC de respuesta ni el repositorio.
 
-Existe además `desktop_orders.openapi.json`, una quinta API administrativa para
-pedidos. No forma parte de las cuatro API base de #31 y no publica alquileres;
-por tanto no desbloquea la pantalla **Reservas de discos**.
+`desktop_orders.openapi.json` es una quinta API administrativa, opcional y
+añadida en #58: sin su variable, la app funciona y solo **Reservas de discos**
+muestra un estado de configuración. Gestiona pedidos de discos (recogida o
+envío, preparación y pago) y usa el mismo JWT administrativo. No publica
+alquileres, así que la pantalla cubre los pedidos y registra los alquileres
+como diferencia (sección 6).
 
 ## 4. Ciclo de sesión administrativa
 
@@ -88,12 +92,12 @@ y mantienen el formulario ante errores recuperables.
 
 | Frame Figma | Fuente contractual | Operaciones permitidas | Estados y errores | Diferencia registrada |
 |---|---|---|---|---|
-| `250:2180` Desktop · Inicio | Clientes, servicios, vinilos y reservas | GET de colecciones y agenda del día | Carga conjunta o parcial, vacío, fallo por API, `401`, respuesta inválida | Disponibilidad porcentual, alertas y recogidas de discos no tienen contrato directo; no inventar métricas |
-| `250:2562` Desktop · Reservas de discos | Ninguna de las cuatro API base | Ninguna hasta aprobar contrato administrativo de alquiler | Estado informativo, sin acciones falsas | `desktop_orders` gestiona pedidos, no alquileres; falta listado, detalle y transiciones de alquiler |
+| `250:2180` Desktop · Inicio | Clientes, servicios, vinilos, reservas y pedidos | GET de colecciones, agenda del día y pedidos | Carga independiente por fuente, vacío, fallo con reintento, API no configurada | Contadores derivados de la respuesta y enlazados a su sección; sin porcentajes, ingresos ni alertas |
+| `250:2562` Desktop · Reservas de discos | Pedidos (`desktop_orders`) + clientes | GET de pedidos y detalle; `PUT` de preparación (`PREPARING`, `READY`, `DELIVERED` con pago) y de pago en tienda (`PAID`, `REFUNDED`) | Carga, vacío, error, `409`, cambio concurrente, API no configurada | Muestra pedidos de discos; los alquileres no tienen contrato administrativo (sección 6) |
 | `250:3013` Desktop · Reservas de servicios | Reservas + clientes + servicios | GET/POST/PUT/DELETE de reservas y consultas auxiliares | `200/201`, vacío, `400`, `401`, `404`, `409`, `422`, `500`, red, respuesta inválida | Vista **Listado** de `ReservationsPage`. Filtros de servicio y estado locales sobre el día cargado; no existe endpoint de disponibilidad, así que tras un `409` solo se listan las franjas ocupadas |
 | `250:3327` Desktop · Reservas | Reservas + clientes + servicios | Agenda por `date`/`client_id`, detalle y operaciones contratadas | Carga, vacío, refresco, `400`, `401`, `404`, `409`, `422`, `500` | Vista **Agenda** por horas (10:00–20:00). Capacidad y porcentajes horarios no están contratados; el calendario no promete franjas libres |
 | `250:3845` Desktop · Clientes | Clientes; reservas para relaciones disponibles | GET/POST/PUT/DELETE de clientes; GET de reservas filtradas | `200/201`, vacío, `400`, `401`, `404`, `409`, `422` | Total gastado, preferencias y agregados solo se muestran si pueden derivarse de contratos cargados |
-| `250:4327` Desktop · Configuración | Sin OpenAPI de configuración | Preferencias puramente visuales locales solo tras decisión; ninguna escritura de tienda | Estado informativo y controles deshabilitados | Tienda, horarios, reservas, notificaciones y equipo no tienen persistencia contratada |
+| `250:4327` Desktop · Configuración | Sin OpenAPI de configuración | Ninguna escritura: auditoría de solo lectura y sesión actual | Sin controles editables | Tienda, horarios, festivos, apariencia, notificaciones y equipo no tienen persistencia; duración y alquiler se editan en Servicios y Discos |
 | Navegación · Discos | Vinilos | GET/POST/PUT/DELETE; desactivar/reactivar = `PUT` completo con `is_active` (descripción del OpenAPI) partiendo de un `GET` fresco | `200/201`, vacío, `400`, `401`, `404`, `409`, `422`, red/servidor | El OpenAPI no publica `409` en `DELETE`, pero PostgreSQL restringe borrar vinilos con pedidos o alquileres; si llega un `409`, el disco se marca como no eliminable y se ofrece desactivarlo |
 | Navegación · Servicios | Servicios; reservas para detectar relaciones | GET/POST/PUT/DELETE, PATCH de desactivación y reactivación con `PUT` completo | `200/201`, vacío, `400`, `401`, `404`, `409`, `422`, red/servidor | Un servicio con reservas (cualquier estado) se marca como no eliminable y solo se ofrece desactivarlo; horarios y festivos quedan fuera hasta ampliar OpenAPI |
 
@@ -103,8 +107,20 @@ cumple el esquema; un `409` conserva el formulario y explica el conflicto.
 
 ## 6. Diferencias que requieren backend o decisión
 
-- Administración de alquileres/reservas de discos: listado, detalle, filtros y
-  transiciones no existen en los contratos desktop.
+Registro de diferencias con el Figma `250:2179` (#58):
+
+| Pantalla y elemento Figma | Implementación actual | Motivo | Siguiente acción |
+|---|---|---|---|
+| Inicio · ocupación, ingresos y alertas | Se omiten; solo contadores derivados de las respuestas | Ninguna API publica esas métricas | Especificar y publicar endpoints de métricas si se aprueban |
+| Inicio · recogidas de alquiler | Se muestran los pedidos de discos por preparar, listos y con cobro pendiente | No hay listado administrativo de alquileres | Depende del contrato de alquileres de esta tabla |
+| Reservas de discos · alquileres | Nota informativa; la pantalla gestiona pedidos | `movil_orders` solo expone alquileres del propio cliente | Publicar `GET /rentals` administrativo con filtros y transiciones de recogida y devolución |
+| Reservas de discos · cancelar pedido | No se ofrece | `desktop_orders` no publica cancelación administrativa | Añadir la operación al OpenAPI desktop si se necesita |
+| Reservas de discos · pago online manual | No se ofrece | Solo Stripe confirma pagos online | Ninguna: es una regla del contrato |
+| Configuración · tienda, horarios, festivos, notificaciones y equipo | Auditoría de solo lectura | Sin endpoints ni modelo de persistencia | Especificar cada contrato en SDD y OpenAPI (T015 para horarios y festivos) |
+| Configuración · apariencia | Sin control | No hay decisión sobre persistencia local o remota | Decidir el alcance y, después, implementarlo |
+
+Otras diferencias generales:
+
 - Configuración compartida de tienda, horario, cierres, duración de reserva,
   avisos, equipo y notificaciones: no hay endpoints ni modelo de persistencia.
 - Disponibilidad por franja, aforo y porcentajes del panel: no hay contrato de

@@ -15,6 +15,7 @@ $env:VINYLLAB_DESKTOP_CLIENTS_API_URL = 'http://127.0.0.1:8100'
 $env:VINYLLAB_DESKTOP_VINYLS_API_URL = 'http://127.0.0.1:8101'
 $env:VINYLLAB_DESKTOP_SERVICES_API_URL = 'http://127.0.0.1:8102'
 $env:VINYLLAB_DESKTOP_RESERVATIONS_API_URL = 'http://127.0.0.1:8103'
+$env:VINYLLAB_DESKTOP_ORDERS_API_URL = 'http://127.0.0.1:8104'  # opcional
 npm run dev
 ```
 
@@ -69,3 +70,15 @@ main y preload. `npm run build` añade el instalador de Electron.
   sustituye la reserva completa.
 - La hora de fin se calcula con la duración del servicio. Un `409` conserva el
   formulario y lista las franjas ocupadas de ese día para elegir otra.
+
+## Inicio, reservas de discos y configuración
+
+- **Inicio** calcula cada contador con la respuesta actual de su API y enlaza a
+  la sección de origen. Cada fuente carga y falla por separado.
+- **Reservas de discos** usa la API de pedidos (`VINYLLAB_DESKTOP_ORDERS_API_URL`,
+  opcional). Solo ofrece las transiciones que acepta el servidor: la entrega
+  exige pago registrado y los pagos online no se registran a mano. Antes de
+  cada cambio se relee el pedido para no pisar cambios de otra sesión. Los
+  alquileres no tienen contrato administrativo.
+- **Configuración** es una auditoría de solo lectura: ningún control guarda
+  datos mientras no exista un contrato de persistencia.
