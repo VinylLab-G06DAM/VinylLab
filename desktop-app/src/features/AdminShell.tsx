@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PublicSession} from '../contracts'
 import {BusyButton} from '../components/StateViews'
+import {ClientsPage} from './ClientsPage'
 import {DomainPage} from './DomainPage'
 import logo from '../assets/figma/raw-3.png'
 import homeIcon from '../assets/figma/icon-0.svg'
@@ -30,7 +31,6 @@ const navigation: Array<{route: Route; label: string; icon: string}> = [
 ]
 
 const validRoutes = new Set<Route>(navigation.map(({route}) => route))
-const loadClients = () => window.desktopApi.clients.list()
 const loadVinyls = () => window.desktopApi.vinyls.list()
 const loadServices = () => window.desktopApi.services.list()
 const loadReservations = () => window.desktopApi.reservations.list()
@@ -212,7 +212,7 @@ export function AdminShell({session, onLogout}: AdminShellProps) {
           {route === 'servicios' && <DomainPage kind="services" title="Servicios" description="Catálogo de servicios ofrecidos por la tienda." query={query} load={loadServices} />}
           {route === 'discos' && <DomainPage kind="vinyls" title="Discos" description="Inventario de vinilos y disponibilidad actual." query={query} load={loadVinyls} />}
           {route === 'reservas' && <DomainPage kind="reservations" title="Reservas" description="Agenda de servicios contratados por los clientes." query={query} load={loadReservations} />}
-          {route === 'clientes' && <DomainPage kind="clients" title="Clientes" description="Directorio de clientes de Vinyl Lab." query={query} load={loadClients} />}
+          {route === 'clientes' && <ClientsPage query={query} onQueryChange={setQuery} />}
           {route === 'configuracion' && <SettingsPage />}
         </main>
       </div>

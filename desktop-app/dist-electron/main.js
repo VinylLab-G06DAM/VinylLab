@@ -1,40 +1,67 @@
-var O = Object.defineProperty;
-var V = (e, s, n) => s in e ? O(e, s, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[s] = n;
-var A = (e, s, n) => V(e, typeof s != "symbol" ? s + "" : s, n);
-import { app as _, BrowserWindow as L, ipcMain as f } from "electron";
-import { fileURLToPath as D } from "node:url";
-import h from "node:path";
-const g = (e) => typeof e == "object" && e !== null && !Array.isArray(e), a = (e) => typeof e == "string", v = (e) => typeof e == "boolean", I = (e) => typeof e == "number" && Number.isFinite(e), u = (e) => Number.isInteger(e), p = (e) => e === null || a(e), P = (e) => e === null || u(e), j = (e) => e === null || I(e);
-function r(e, s, n) {
-  return s in e ? e[s] : n;
+var D = Object.defineProperty;
+var U = (e, n, t) => n in e ? D(e, n, { enumerable: !0, configurable: !0, writable: !0, value: t }) : e[n] = t;
+var L = (e, n, t) => U(e, typeof n != "symbol" ? n + "" : n, t);
+import { app as A, BrowserWindow as N, ipcMain as d } from "electron";
+import { fileURLToPath as q } from "node:url";
+import m from "node:path";
+const y = (e) => typeof e == "object" && e !== null && !Array.isArray(e), l = (e) => typeof e == "string", E = (e) => typeof e == "boolean", $ = (e) => typeof e == "number" && Number.isFinite(e), p = (e) => Number.isInteger(e), h = (e) => e === null || l(e), k = (e) => e === null || p(e), z = (e) => e === null || $(e);
+function o(e, n, t) {
+  return n in e ? e[n] : t;
 }
-function U(e) {
-  return g(e) ? u(e.id) && a(e.name) && a(e.email) && p(r(e, "phone", null)) && p(r(e, "avatar", null)) && v(r(e, "is_active", !0)) : !1;
-}
-function $(e) {
-  return g(e) ? u(e.id) && a(e.name) && a(e.author) && I(e.price) && u(r(e, "stock", 0)) && v(r(e, "is_active", !0)) && p(r(e, "genre", null)) && P(r(e, "release_year", null)) && p(r(e, "cover_url", null)) && p(r(e, "description", null)) && p(r(e, "label", null)) && j(r(e, "rental_price", null)) && P(r(e, "rental_days", null)) && v(r(e, "rental_available", !1)) : !1;
-}
-function C(e) {
-  return g(e) ? u(e.id) && a(e.name) && p(r(e, "description", null)) && I(e.price) && u(e.duration_minutes) && v(r(e, "is_active", !0)) : !1;
+function w(e) {
+  return y(e) ? p(e.id) && l(e.name) && l(e.email) && h(o(e, "phone", null)) && h(o(e, "avatar", null)) && E(o(e, "is_active", !0)) : !1;
 }
 function B(e) {
-  return g(e) ? P(r(e, "id", null)) && u(e.client_id) && u(e.service_id) && a(e.reservation_date) && a(e.starts_at) && a(e.ends_at) && a(r(e, "status", "pending")) && p(r(e, "notes", null)) : !1;
+  return y(e) && l(e.message) && w(e.client);
 }
-function q(e, s) {
-  return Array.isArray(e) && e.every(s);
-}
-function d(e) {
-  return { ok: !1, error: e };
+function F(e) {
+  return y(e) ? p(e.id) && l(e.name) && l(e.author) && $(e.price) && p(o(e, "stock", 0)) && E(o(e, "is_active", !0)) && h(o(e, "genre", null)) && k(o(e, "release_year", null)) && h(o(e, "cover_url", null)) && h(o(e, "description", null)) && h(o(e, "label", null)) && z(o(e, "rental_price", null)) && k(o(e, "rental_days", null)) && E(o(e, "rental_available", !1)) : !1;
 }
 function H(e) {
-  if (g(e) && a(e.detail))
-    return e.detail;
+  return y(e) ? p(e.id) && l(e.name) && h(o(e, "description", null)) && $(e.price) && p(e.duration_minutes) && E(o(e, "is_active", !0)) : !1;
 }
-class z {
-  constructor(s, n) {
-    A(this, "session", null);
-    A(this, "expiryTimer", null);
-    this.config = s, this.onSessionEnded = n;
+function M(e) {
+  return y(e) ? k(o(e, "id", null)) && p(e.client_id) && p(e.service_id) && l(e.reservation_date) && l(e.starts_at) && l(e.ends_at) && l(o(e, "status", "pending")) && h(o(e, "notes", null)) : !1;
+}
+function J(e, n) {
+  return Array.isArray(e) && e.every(n);
+}
+function u(e) {
+  return { ok: !1, error: e };
+}
+function K(e) {
+  if (y(e)) {
+    if (l(e.detail)) return e.detail;
+    if (Array.isArray(e.detail)) {
+      const n = e.detail.flatMap((t) => {
+        if (!y(t) || !l(t.msg)) return [];
+        const i = Array.isArray(t.loc) ? t.loc.filter((r) => typeof r == "string" || typeof r == "number").slice(1).join(".") : "";
+        return [i ? `${i}: ${t.msg}` : t.msg];
+      });
+      return n.length > 0 ? n.join(" · ") : void 0;
+    }
+  }
+}
+function Y(e, n) {
+  const t = n ? ` ${n}` : "";
+  switch (e) {
+    case 400:
+      return `La API rechazó los datos enviados.${t}`;
+    case 404:
+      return `El recurso solicitado ya no existe.${t}`;
+    case 409:
+      return `La operación entra en conflicto con los datos actuales.${t}`;
+    case 422:
+      return `Revisa los campos enviados.${t}`;
+    default:
+      return n ?? `La API respondió con el estado ${e}.`;
+  }
+}
+class W {
+  constructor(n, t) {
+    L(this, "session", null);
+    L(this, "expiryTimer", null);
+    this.config = n, this.onSessionEnded = t;
   }
   getPublicSession() {
     return this.session ? Date.now() >= this.session.expiresAt ? (this.clearSession("expired"), null) : { username: this.session.username, expiresAt: this.session.expiresAt } : null;
@@ -42,199 +69,264 @@ class z {
   logout() {
     this.clearTimer(), this.session = null;
   }
-  async login(s) {
-    const n = await this.request("clients", "admin/login", {
+  async login(n) {
+    const t = await this.request("clients", "admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(s)
+      body: JSON.stringify(n)
     }, !1);
-    if (!n.ok) return n;
-    const o = n.data;
-    if (!g(o) || !a(o.access_token) || o.access_token.length < 1 || r(o, "token_type", "bearer") !== "bearer" || !u(r(o, "expires_in", 0)) || o.expires_in <= 0)
-      return d({
+    if (!t.ok) return t;
+    const i = t.data;
+    if (!y(i) || !l(i.access_token) || i.access_token.length < 1 || o(i, "token_type", "bearer") !== "bearer" || !p(o(i, "expires_in", 0)) || i.expires_in <= 0)
+      return u({
         kind: "invalid-response",
         message: "La API de acceso devolvió una respuesta inválida. Puedes intentarlo de nuevo."
       });
-    const i = Date.now() + o.expires_in * 1e3;
-    return this.session = { token: o.access_token, username: s.username, expiresAt: i }, this.scheduleExpiry(i), { ok: !0, data: { username: s.username, expiresAt: i } };
+    const r = Date.now() + i.expires_in * 1e3;
+    return this.session = { token: i.access_token, username: n.username, expiresAt: r }, this.scheduleExpiry(r), { ok: !0, data: { username: n.username, expiresAt: r } };
   }
   async listClients() {
-    return this.list("clients", "clients", U, "clientes");
+    return this.list("clients", "clients", w, "clientes");
+  }
+  async getClient(n) {
+    return this.item("clients", `clients/${n}`, { method: "GET" }, w, "cliente");
+  }
+  async createClient(n) {
+    return this.item("clients", "clients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(n)
+    }, w, "cliente creado");
+  }
+  async updateClient(n, t) {
+    return this.item("clients", `clients/${n}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(t)
+    }, w, "cliente actualizado");
+  }
+  async deleteClient(n) {
+    return this.item(
+      "clients",
+      `clients/${n}`,
+      { method: "DELETE" },
+      B,
+      "confirmación de baja"
+    );
   }
   async listVinyls() {
-    return this.list("vinyls", "vinyls", $, "discos");
+    return this.list("vinyls", "vinyls", F, "discos");
   }
   async listServices() {
-    return this.list("services", "services", C, "servicios");
+    return this.list("services", "services", H, "servicios");
   }
-  async listReservations() {
-    return this.list("reservations", "getreservations", B, "reservas");
+  async listReservations(n) {
+    const t = new URLSearchParams();
+    (n == null ? void 0 : n.clientId) !== void 0 && t.set("client_id", String(n.clientId)), n != null && n.date && t.set("date", n.date);
+    const i = t.size > 0 ? `?${t.toString()}` : "";
+    return this.list("reservations", `getreservations${i}`, M, "reservas");
   }
-  async list(s, n, o, i) {
-    const l = await this.request(s, n, { method: "GET" }, !0);
-    return l.ok ? q(l.data, o) ? { ok: !0, data: l.data } : d({
+  async item(n, t, i, r, c) {
+    const a = await this.request(n, t, i, !0);
+    return a.ok ? r(a.data) ? { ok: !0, data: a.data } : u({
       kind: "invalid-response",
-      message: `La API devolvió ${i} con un formato inesperado. Puedes volver a intentarlo.`
-    }) : l;
+      message: `La API devolvió ${c} con un formato inesperado. Puedes volver a intentarlo.`
+    }) : a;
   }
-  async request(s, n, o, i) {
-    const l = new Headers(o.headers);
-    if (i) {
+  async list(n, t, i, r) {
+    const c = await this.request(n, t, { method: "GET" }, !0);
+    return c.ok ? J(c.data, i) ? { ok: !0, data: c.data } : u({
+      kind: "invalid-response",
+      message: `La API devolvió ${r} con un formato inesperado. Puedes volver a intentarlo.`
+    }) : c;
+  }
+  async request(n, t, i, r) {
+    const c = new Headers(i.headers);
+    if (r) {
       if (!this.getPublicSession() || !this.session)
-        return d({ kind: "unauthorized", message: "La sesión administrativa ha caducado." });
-      l.set("Authorization", `Bearer ${this.session.token}`);
+        return u({ kind: "unauthorized", message: "La sesión administrativa ha caducado." });
+      c.set("Authorization", `Bearer ${this.session.token}`);
     }
-    let c;
+    let a;
     try {
-      c = await fetch(new URL(n, this.config[s]), { ...o, headers: l });
+      a = await fetch(new URL(t, this.config[n]), { ...i, headers: c });
     } catch {
-      return d({
+      return u({
         kind: "network",
         message: "No se pudo conectar con la API. Comprueba el servicio y vuelve a intentarlo."
       });
     }
-    if (c.status === 401)
-      return i && this.clearSession("unauthorized"), d({
+    if (a.status === 401)
+      return r && this.clearSession("unauthorized"), u({
         kind: "unauthorized",
         status: 401,
-        message: i ? "La sesión ya no es válida. Inicia sesión de nuevo." : "El usuario o la contraseña no son válidos."
+        message: r ? "La sesión ya no es válida. Inicia sesión de nuevo." : "El usuario o la contraseña no son válidos."
       });
-    let T = null;
-    if (c.status !== 204) {
-      if (!(c.headers.get("content-type") ?? "").toLowerCase().includes("application/json"))
-        return d({
+    let b = null;
+    if (a.status !== 204) {
+      if (!(a.headers.get("content-type") ?? "").toLowerCase().includes("application/json"))
+        return u({
           kind: "invalid-response",
-          status: c.status,
+          status: a.status,
           message: "La API devolvió una respuesta que no es JSON. Puedes volver a intentarlo."
         });
       try {
-        T = await c.json();
+        b = await a.json();
       } catch {
-        return d({
+        return u({
           kind: "invalid-response",
-          status: c.status,
+          status: a.status,
           message: "La respuesta de la API no contiene JSON válido. Puedes volver a intentarlo."
         });
       }
     }
-    return c.ok ? { ok: !0, data: T } : d({
-      kind: "http",
-      status: c.status,
-      message: H(T) ?? `La API respondió con el estado ${c.status}.`
-    });
+    if (!a.ok) {
+      const P = K(b);
+      return u({
+        kind: "http",
+        status: a.status,
+        message: Y(a.status, P)
+      });
+    }
+    return { ok: !0, data: b };
   }
-  scheduleExpiry(s) {
+  scheduleExpiry(n) {
     this.clearTimer();
-    const n = Math.max(0, s - Date.now());
-    this.expiryTimer = setTimeout(() => this.clearSession("expired"), n);
+    const t = Math.max(0, n - Date.now());
+    this.expiryTimer = setTimeout(() => this.clearSession("expired"), t);
   }
-  clearSession(s) {
-    const n = this.session !== null;
-    this.clearTimer(), this.session = null, n && this.onSessionEnded(s);
+  clearSession(n) {
+    const t = this.session !== null;
+    this.clearTimer(), this.session = null, t && this.onSessionEnded(n);
   }
   clearTimer() {
     this.expiryTimer && clearTimeout(this.expiryTimer), this.expiryTimer = null;
   }
 }
-const F = {
+const G = {
   clients: "VINYLLAB_DESKTOP_CLIENTS_API_URL",
   vinyls: "VINYLLAB_DESKTOP_VINYLS_API_URL",
   services: "VINYLLAB_DESKTOP_SERVICES_API_URL",
   reservations: "VINYLLAB_DESKTOP_RESERVATIONS_API_URL"
 };
-function w(e, s) {
-  var l;
-  const n = F[e], o = (l = process.env[n]) == null ? void 0 : l.trim();
-  if (!o)
-    throw new Error(`Falta la variable de entorno ${n}.`);
-  let i;
+function S(e, n) {
+  var c;
+  const t = G[e], i = (c = process.env[t]) == null ? void 0 : c.trim();
+  if (!i)
+    throw new Error(`Falta la variable de entorno ${t}.`);
+  let r;
   try {
-    i = new URL(o);
+    r = new URL(i);
   } catch {
-    throw new Error(`${n} debe contener una URL absoluta válida.`);
+    throw new Error(`${t} debe contener una URL absoluta válida.`);
   }
-  if (!["http:", "https:"].includes(i.protocol))
-    throw new Error(`${n} debe usar HTTP o HTTPS.`);
-  if (s && i.protocol !== "https:")
-    throw new Error(`${n} debe usar HTTPS en una aplicación empaquetada.`);
-  if (i.username || i.password)
-    throw new Error(`${n} no puede incluir credenciales.`);
-  if (i.search || i.hash)
-    throw new Error(`${n} no puede incluir parámetros ni fragmentos.`);
-  return i.pathname = `${i.pathname.replace(/\/$/, "")}/`, i;
+  if (!["http:", "https:"].includes(r.protocol))
+    throw new Error(`${t} debe usar HTTP o HTTPS.`);
+  if (n && r.protocol !== "https:")
+    throw new Error(`${t} debe usar HTTPS en una aplicación empaquetada.`);
+  if (r.username || r.password)
+    throw new Error(`${t} no puede incluir credenciales.`);
+  if (r.search || r.hash)
+    throw new Error(`${t} no puede incluir parámetros ni fragmentos.`);
+  return r.pathname = `${r.pathname.replace(/\/$/, "")}/`, r;
 }
-function K(e) {
+function Q(e) {
   return {
-    clients: w("clients", e),
-    vinyls: w("vinyls", e),
-    services: w("services", e),
-    reservations: w("reservations", e)
+    clients: S("clients", e),
+    vinyls: S("vinyls", e),
+    services: S("services", e),
+    reservations: S("reservations", e)
   };
 }
-const R = h.dirname(D(import.meta.url));
-process.env.APP_ROOT = h.join(R, "..");
-const S = process.env.VITE_DEV_SERVER_URL, Z = h.join(process.env.APP_ROOT, "dist-electron"), b = h.join(process.env.APP_ROOT, "dist"), k = S ? h.join(process.env.APP_ROOT, "public") : b;
-process.env.VITE_PUBLIC = k;
-let m = null, t = null, E = "";
-function y() {
+const O = m.dirname(q(import.meta.url));
+process.env.APP_ROOT = m.join(O, "..");
+const R = process.env.VITE_DEV_SERVER_URL, le = m.join(process.env.APP_ROOT, "dist-electron"), j = m.join(process.env.APP_ROOT, "dist"), x = R ? m.join(process.env.APP_ROOT, "public") : j;
+process.env.VITE_PUBLIC = x;
+let g = null, s = null, v = "";
+function f() {
   return {
     ok: !1,
     error: {
       kind: "configuration",
-      message: E || "No se pudo cargar la configuración de las APIs."
+      message: v || "No se pudo cargar la configuración de las APIs."
     }
   };
 }
-function Y() {
+function _(e) {
+  return { ok: !1, error: { kind: "invalid-request", message: e } };
+}
+function X() {
   try {
-    const e = K(_.isPackaged);
-    t = new z(e, (s) => {
-      m == null || m.webContents.send("session:ended", s);
-    }), E = "";
+    const e = Q(A.isPackaged);
+    s = new W(e, (n) => {
+      g == null || g.webContents.send("session:ended", n);
+    }), v = "";
   } catch (e) {
-    t = null, E = e instanceof Error ? e.message : "La configuración de las APIs no es válida.";
+    s = null, v = e instanceof Error ? e.message : "La configuración de las APIs no es válida.";
   }
 }
-function M(e) {
+function Z(e) {
   if (typeof e != "object" || e === null) return !1;
-  const s = e;
-  return typeof s.username == "string" && s.username.trim().length > 0 && s.username.length <= 128 && typeof s.password == "string" && s.password.length > 0 && s.password.length <= 256;
+  const n = e;
+  return typeof n.username == "string" && n.username.trim().length > 0 && n.username.length <= 128 && typeof n.password == "string" && n.password.length > 0 && n.password.length <= 256;
 }
-function W() {
-  f.handle("session:get", () => (t == null ? void 0 : t.getPublicSession()) ?? null), f.handle("session:login", async (e, s) => M(s) ? t ? t.login(s) : y() : {
+function C(e) {
+  return typeof e == "object" && e !== null && !Array.isArray(e);
+}
+function T(e) {
+  return Number.isInteger(e) && e > 0;
+}
+function I(e) {
+  return e === null || typeof e == "string";
+}
+function ee(e) {
+  if (!C(e)) return !1;
+  const n = /* @__PURE__ */ new Set(["name", "email", "password", "phone", "avatar", "is_active"]);
+  return Object.keys(e).every((t) => n.has(t)) && typeof e.name == "string" && e.name.trim().length > 0 && e.name.length <= 160 && typeof e.email == "string" && e.email.trim().length >= 3 && e.email.length <= 254 && typeof e.password == "string" && e.password.length >= 4 && e.password.length <= 256 && I(e.phone) && I(e.avatar) && typeof e.is_active == "boolean";
+}
+function ne(e) {
+  if (!C(e)) return !1;
+  const n = Object.keys(e), t = /* @__PURE__ */ new Set(["name", "email", "phone", "avatar", "is_active"]);
+  return !(n.length === 0 || !n.every((i) => t.has(i)) || "name" in e && (typeof e.name != "string" || e.name.trim().length === 0 || e.name.length > 160) || "email" in e && (typeof e.email != "string" || e.email.trim().length < 3 || e.email.length > 254) || "phone" in e && !I(e.phone) || "avatar" in e && !I(e.avatar) || "is_active" in e && typeof e.is_active != "boolean");
+}
+function te(e) {
+  return e === void 0 ? !0 : !(!C(e) || !Object.keys(e).every((t) => ["clientId", "date"].includes(t)) || "clientId" in e && !T(e.clientId) || "date" in e && (typeof e.date != "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)));
+}
+function se() {
+  d.handle("session:get", () => (s == null ? void 0 : s.getPublicSession()) ?? null), d.handle("session:login", async (e, n) => Z(n) ? s ? s.login(n) : f() : {
     ok: !1,
     error: { kind: "invalid-request", message: "Introduce un usuario y una contraseña válidos." }
-  }), f.handle("session:logout", () => {
-    t == null || t.logout();
-  }), f.handle("clients:list", () => t ? t.listClients() : y()), f.handle("vinyls:list", () => t ? t.listVinyls() : y()), f.handle("services:list", () => t ? t.listServices() : y()), f.handle("reservations:list", () => t ? t.listReservations() : y());
+  }), d.handle("session:logout", () => {
+    s == null || s.logout();
+  }), d.handle("clients:list", () => s ? s.listClients() : f()), d.handle("clients:get", (e, n) => T(n) ? s ? s.getClient(n) : f() : _("El identificador del cliente no es válido.")), d.handle("clients:create", (e, n) => ee(n) ? s ? s.createClient(n) : f() : _("Los datos del cliente no son válidos.")), d.handle("clients:update", (e, n, t) => !T(n) || !ne(t) ? _("Los datos para actualizar el cliente no son válidos.") : s ? s.updateClient(n, t) : f()), d.handle("clients:remove", (e, n) => T(n) ? s ? s.deleteClient(n) : f() : _("El identificador del cliente no es válido.")), d.handle("vinyls:list", () => s ? s.listVinyls() : f()), d.handle("services:list", () => s ? s.listServices() : f()), d.handle("reservations:list", (e, n) => te(n) ? s ? s.listReservations(n) : f() : _("Los filtros de reservas no son válidos."));
 }
-function N() {
-  m = new L({
+function V() {
+  g = new N({
     width: 1440,
     height: 1024,
     minWidth: 1024,
     minHeight: 720,
     useContentSize: !0,
     backgroundColor: "#f4f6f9",
-    icon: h.join(k, "electron-vite.svg"),
+    icon: m.join(x, "electron-vite.svg"),
     webPreferences: {
-      preload: h.join(R, "preload.mjs"),
+      preload: m.join(O, "preload.mjs"),
       contextIsolation: !0,
       nodeIntegration: !1
     }
-  }), S ? m.loadURL(S) : m.loadFile(h.join(b, "index.html"));
+  }), R ? g.loadURL(R) : g.loadFile(m.join(j, "index.html"));
 }
-_.on("window-all-closed", () => {
-  t == null || t.logout(), process.platform !== "darwin" && (_.quit(), m = null);
+A.on("window-all-closed", () => {
+  s == null || s.logout(), process.platform !== "darwin" && (A.quit(), g = null);
 });
-_.on("activate", () => {
-  L.getAllWindows().length === 0 && N();
+A.on("activate", () => {
+  N.getAllWindows().length === 0 && V();
 });
-_.whenReady().then(() => {
-  Y(), W(), N();
+A.whenReady().then(() => {
+  X(), se(), V();
 });
 export {
-  Z as MAIN_DIST,
-  b as RENDERER_DIST,
-  S as VITE_DEV_SERVER_URL
+  le as MAIN_DIST,
+  j as RENDERER_DIST,
+  R as VITE_DEV_SERVER_URL
 };

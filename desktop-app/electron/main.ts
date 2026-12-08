@@ -1,7 +1,7 @@
 import {app, BrowserWindow, ipcMain} from 'electron'
 import {fileURLToPath} from 'node:url'
 import path from 'node:path'
-import type {AdminCredentials, ApiResult} from '../src/contracts'
+import type {AdminCredentials, ApiResult, ClientCreateInput, ClientUpdateInput} from '../src/contracts'
 import {DesktopApiClient} from './api-client'
 import {loadApiConfig} from './config'
 
@@ -30,6 +30,10 @@ function configurationError<T>(): ApiResult<T> {
   }
 }
 
+function invalidRequest<T>(message: string): ApiResult<T> {
+  return {ok: false, error: {kind: 'invalid-request', message}}
+}
+
 function createApiClient(): void {
   try {
     const config = loadApiConfig(app.isPackaged)
@@ -51,6 +55,51 @@ function isAdminCredentials(value: unknown): value is AdminCredentials {
     credentials.password.length > 0 && credentials.password.length <= 256
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isClientId(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) > 0
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string'
+}
+
+function isClientCreateInput(value: unknown): value is ClientCreateInput {
+  if (!isRecord(value)) return false
+  const allowed = new Set(['name', 'email', 'password', 'phone', 'avatar', 'is_active'])
+  return Object.keys(value).every((key) => allowed.has(key)) &&
+    typeof value.name === 'string' && value.name.trim().length > 0 && value.name.length <= 160 &&
+    typeof value.email === 'string' && value.email.trim().length >= 3 && value.email.length <= 254 &&
+    typeof value.password === 'string' && value.password.length >= 4 && value.password.length <= 256 &&
+    isNullableString(value.phone) && isNullableString(value.avatar) && typeof value.is_active === 'boolean'
+}
+
+function isClientUpdateInput(value: unknown): value is ClientUpdateInput {
+  if (!isRecord(value)) return false
+  const keys = Object.keys(value)
+  const allowed = new Set(['name', 'email', 'phone', 'avatar', 'is_active'])
+  if (keys.length === 0 || !keys.every((key) => allowed.has(key))) return false
+  if ('name' in value && (typeof value.name !== 'string' || value.name.trim().length === 0 || value.name.length > 160)) return false
+  if ('email' in value && (typeof value.email !== 'string' || value.email.trim().length < 3 || value.email.length > 254)) return false
+  if ('phone' in value && !isNullableString(value.phone)) return false
+  if ('avatar' in value && !isNullableString(value.avatar)) return false
+  if ('is_active' in value && typeof value.is_active !== 'boolean') return false
+  return true
+}
+
+function isReservationFilters(value: unknown): value is {clientId?: number; date?: string} | undefined {
+  if (value === undefined) return true
+  if (!isRecord(value)) return false
+  const keys = Object.keys(value)
+  if (!keys.every((key) => ['clientId', 'date'].includes(key))) return false
+  if ('clientId' in value && !isClientId(value.clientId)) return false
+  if ('date' in value && (typeof value.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.date))) return false
+  return true
+}
+
 function registerIpcHandlers(): void {
   ipcMain.handle('session:get', () => apiClient?.getPublicSession() ?? null)
   ipcMain.handle('session:login', async (_event, credentials: unknown) => {
@@ -66,9 +115,30 @@ function registerIpcHandlers(): void {
     apiClient?.logout()
   })
   ipcMain.handle('clients:list', () => apiClient ? apiClient.listClients() : configurationError())
+  ipcMain.handle('clients:get', (_event, clientId: unknown) => {
+    if (!isClientId(clientId)) return invalidRequest('El identificador del cliente no es válido.')
+    return apiClient ? apiClient.getClient(clientId) : configurationError()
+  })
+  ipcMain.handle('clients:create', (_event, input: unknown) => {
+    if (!isClientCreateInput(input)) return invalidRequest('Los datos del cliente no son válidos.')
+    return apiClient ? apiClient.createClient(input) : configurationError()
+  })
+  ipcMain.handle('clients:update', (_event, clientId: unknown, input: unknown) => {
+    if (!isClientId(clientId) || !isClientUpdateInput(input)) {
+      return invalidRequest('Los datos para actualizar el cliente no son válidos.')
+    }
+    return apiClient ? apiClient.updateClient(clientId, input) : configurationError()
+  })
+  ipcMain.handle('clients:remove', (_event, clientId: unknown) => {
+    if (!isClientId(clientId)) return invalidRequest('El identificador del cliente no es válido.')
+    return apiClient ? apiClient.deleteClient(clientId) : configurationError()
+  })
   ipcMain.handle('vinyls:list', () => apiClient ? apiClient.listVinyls() : configurationError())
   ipcMain.handle('services:list', () => apiClient ? apiClient.listServices() : configurationError())
-  ipcMain.handle('reservations:list', () => apiClient ? apiClient.listReservations() : configurationError())
+  ipcMain.handle('reservations:list', (_event, filters: unknown) => {
+    if (!isReservationFilters(filters)) return invalidRequest('Los filtros de reservas no son válidos.')
+    return apiClient ? apiClient.listReservations(filters) : configurationError()
+  })
 }
 
 function createWindow(): void {

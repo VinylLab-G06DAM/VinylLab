@@ -3,6 +3,9 @@ import type {
   ApiError,
   ApiResult,
   Client,
+  ClientCreateInput,
+  ClientDeleteResult,
+  ClientUpdateInput,
   PublicSession,
   Reservation,
   Service,
@@ -36,6 +39,10 @@ function isClient(value: unknown): value is Client {
     isNullableString(propertyOrDefault(value, 'phone', null)) &&
     isNullableString(propertyOrDefault(value, 'avatar', null)) &&
     isBoolean(propertyOrDefault(value, 'is_active', true))
+}
+
+function isClientDeleteResult(value: unknown): value is ClientDeleteResult {
+  return isRecord(value) && isString(value.message) && isClient(value.client)
 }
 
 function isVinyl(value: unknown): value is Vinyl {
@@ -81,7 +88,33 @@ function errorResult<T>(error: ApiError): ApiResult<T> {
 function detailFrom(value: unknown): string | undefined {
   if (!isRecord(value)) return undefined
   if (isString(value.detail)) return value.detail
+  if (Array.isArray(value.detail)) {
+    const messages = value.detail.flatMap((item) => {
+      if (!isRecord(item) || !isString(item.msg)) return []
+      const location = Array.isArray(item.loc)
+        ? item.loc.filter((part) => typeof part === 'string' || typeof part === 'number').slice(1).join('.')
+        : ''
+      return [location ? `${location}: ${item.msg}` : item.msg]
+    })
+    return messages.length > 0 ? messages.join(' · ') : undefined
+  }
   return undefined
+}
+
+function httpErrorMessage(status: number, detail?: string): string {
+  const suffix = detail ? ` ${detail}` : ''
+  switch (status) {
+    case 400:
+      return `La API rechazó los datos enviados.${suffix}`
+    case 404:
+      return `El recurso solicitado ya no existe.${suffix}`
+    case 409:
+      return `La operación entra en conflicto con los datos actuales.${suffix}`
+    case 422:
+      return `Revisa los campos enviados.${suffix}`
+    default:
+      return detail ?? `La API respondió con el estado ${status}.`
+  }
 }
 
 export class DesktopApiClient {
@@ -136,6 +169,36 @@ export class DesktopApiClient {
     return this.list('clients', 'clients', isClient, 'clientes')
   }
 
+  async getClient(clientId: number): Promise<ApiResult<Client>> {
+    return this.item('clients', `clients/${clientId}`, {method: 'GET'}, isClient, 'cliente')
+  }
+
+  async createClient(input: ClientCreateInput): Promise<ApiResult<Client>> {
+    return this.item('clients', 'clients', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(input),
+    }, isClient, 'cliente creado')
+  }
+
+  async updateClient(clientId: number, input: ClientUpdateInput): Promise<ApiResult<Client>> {
+    return this.item('clients', `clients/${clientId}`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(input),
+    }, isClient, 'cliente actualizado')
+  }
+
+  async deleteClient(clientId: number): Promise<ApiResult<ClientDeleteResult>> {
+    return this.item(
+      'clients',
+      `clients/${clientId}`,
+      {method: 'DELETE'},
+      isClientDeleteResult,
+      'confirmación de baja',
+    )
+  }
+
   async listVinyls(): Promise<ApiResult<Vinyl[]>> {
     return this.list('vinyls', 'vinyls', isVinyl, 'discos')
   }
@@ -144,8 +207,30 @@ export class DesktopApiClient {
     return this.list('services', 'services', isService, 'servicios')
   }
 
-  async listReservations(): Promise<ApiResult<Reservation[]>> {
-    return this.list('reservations', 'getreservations', isReservation, 'reservas')
+  async listReservations(filters?: {clientId?: number; date?: string}): Promise<ApiResult<Reservation[]>> {
+    const parameters = new URLSearchParams()
+    if (filters?.clientId !== undefined) parameters.set('client_id', String(filters.clientId))
+    if (filters?.date) parameters.set('date', filters.date)
+    const query = parameters.size > 0 ? `?${parameters.toString()}` : ''
+    return this.list('reservations', `getreservations${query}`, isReservation, 'reservas')
+  }
+
+  private async item<T>(
+    service: ApiService,
+    path: string,
+    init: RequestInit,
+    guard: (value: unknown) => value is T,
+    label: string,
+  ): Promise<ApiResult<T>> {
+    const result = await this.request(service, path, init, true)
+    if (!result.ok) return result
+    if (!guard(result.data)) {
+      return errorResult({
+        kind: 'invalid-response',
+        message: `La API devolvió ${label} con un formato inesperado. Puedes volver a intentarlo.`,
+      })
+    }
+    return {ok: true, data: result.data}
   }
 
   private async list<T>(
@@ -223,10 +308,11 @@ export class DesktopApiClient {
     }
 
     if (!response.ok) {
+      const detail = detailFrom(data)
       return errorResult({
         kind: 'http',
         status: response.status,
-        message: detailFrom(data) ?? `La API respondió con el estado ${response.status}.`,
+        message: httpErrorMessage(response.status, detail),
       })
     }
 
