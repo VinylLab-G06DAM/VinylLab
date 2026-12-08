@@ -1,5 +1,7 @@
 /// <reference types="vite-plugin-electron/electron-env" />
 
+import type {DesktopApi} from '../src/contracts'
+
 declare namespace NodeJS {
   interface ProcessEnv {
     /**
@@ -21,8 +23,10 @@ declare namespace NodeJS {
   }
 }
 
-interface Window {
-  vinylApi: {
-    listVinyls: () => Promise<unknown>
+declare global {
+  interface Window {
+    desktopApi: DesktopApi
   }
 }
+
+export {}

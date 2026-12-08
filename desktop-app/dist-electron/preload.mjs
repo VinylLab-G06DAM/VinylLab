@@ -1,5 +1,1 @@
-"use strict";
-const electron = require("electron");
-electron.contextBridge.exposeInMainWorld("vinylApi", {
-  listVinyls: () => electron.ipcRenderer.invoke("catalog:list-vinyls")
-});
+"use strict";const e=require("electron"),r={session:{get:()=>e.ipcRenderer.invoke("session:get"),login:i=>e.ipcRenderer.invoke("session:login",i),logout:()=>e.ipcRenderer.invoke("session:logout"),onEnded:i=>{const s=(o,n)=>i(n);return e.ipcRenderer.on("session:ended",s),()=>e.ipcRenderer.removeListener("session:ended",s)}},clients:{list:()=>e.ipcRenderer.invoke("clients:list")},vinyls:{list:()=>e.ipcRenderer.invoke("vinyls:list")},services:{list:()=>e.ipcRenderer.invoke("services:list")},reservations:{list:()=>e.ipcRenderer.invoke("reservations:list")}};e.contextBridge.exposeInMainWorld("desktopApi",r);
