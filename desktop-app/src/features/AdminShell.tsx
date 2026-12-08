@@ -2,7 +2,7 @@ import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PublicSession} from '../contracts'
 import {BusyButton} from '../components/StateViews'
 import {ClientsPage} from './ClientsPage'
-import {DomainPage} from './DomainPage'
+import {ReservationsPage} from './ReservationsPage'
 import {ServicesPage} from './ServicesPage'
 import {VinylsPage} from './VinylsPage'
 import logo from '../assets/figma/raw-3.png'
@@ -33,7 +33,6 @@ const navigation: Array<{route: Route; label: string; icon: string}> = [
 ]
 
 const validRoutes = new Set<Route>(navigation.map(({route}) => route))
-const loadReservations = () => window.desktopApi.reservations.list()
 
 function routeFromHash(): Route {
   const candidate = window.location.hash.replace(/^#\/?/, '') as Route
@@ -211,7 +210,7 @@ export function AdminShell({session, onLogout}: AdminShellProps) {
           {route === 'inicio' && <HomePage username={session.username} />}
           {route === 'servicios' && <ServicesPage query={query} onQueryChange={setQuery} />}
           {route === 'discos' && <VinylsPage query={query} onQueryChange={setQuery} />}
-          {route === 'reservas' && <DomainPage kind="reservations" title="Reservas" description="Agenda de servicios contratados por los clientes." query={query} load={loadReservations} />}
+          {route === 'reservas' && <ReservationsPage query={query} onQueryChange={setQuery} />}
           {route === 'clientes' && <ClientsPage query={query} onQueryChange={setQuery} />}
           {route === 'configuracion' && <SettingsPage />}
         </main>

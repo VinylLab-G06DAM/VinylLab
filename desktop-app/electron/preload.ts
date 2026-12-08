@@ -36,6 +36,10 @@ const desktopApi: DesktopApi = {
   },
   reservations: {
     list: (filters) => ipcRenderer.invoke('reservations:list', filters),
+    get: (reservationId) => ipcRenderer.invoke('reservations:get', reservationId),
+    create: (input) => ipcRenderer.invoke('reservations:create', input),
+    update: (reservationId, input) => ipcRenderer.invoke('reservations:update', reservationId, input),
+    remove: (reservationId) => ipcRenderer.invoke('reservations:remove', reservationId),
   },
 }
 

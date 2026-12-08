@@ -54,3 +54,18 @@ main y preload. `npm run build` añade el instalador de Electron.
 - Los formularios se conservan ante `400`, `409` y `422`; los fallos de red
   ofrecen reintentar el envío.
 - Horarios y festivos no tienen UI funcional hasta que exista contrato aprobado.
+
+## Reservas
+
+- La agenda consulta `GET /getreservations` con `date` y, opcionalmente,
+  `client_id`; los filtros de servicio, estado y texto se aplican en local
+  sobre esa respuesta.
+- El día, la vista (Agenda o Listado) y el cliente se guardan en
+  `sessionStorage`, así que se conservan al pulsar **Actualizar** o al recargar.
+  El refresco es manual: **Actualizar** vuelve a pedir el día seleccionado.
+- Transiciones ofrecidas: `PENDING → CONFIRMED | CANCELLED` y
+  `CONFIRMED → COMPLETED | CANCELLED`; las canceladas y completadas son
+  definitivas. Cada cambio de estado parte de un `GET` reciente porque `PUT`
+  sustituye la reserva completa.
+- La hora de fin se calcula con la duración del servicio. Un `409` conserva el
+  formulario y lista las franjas ocupadas de ese día para elegir otra.

@@ -8,6 +8,7 @@ import type {
 } from '../contracts'
 import {BusyButton, EmptyState, ErrorState, LoadingState, SuccessState} from '../components/StateViews'
 import {useModalFocus} from '../hooks/useModalFocus'
+import {statusLabels} from './reservation-utils'
 import searchIcon from '../assets/figma/icon-6.svg'
 import {
   clientErrorMessage,
@@ -287,7 +288,7 @@ function ClientDetailDrawer({state, onClose, onRetry, onRetryRelations, onEdit, 
                   {state.reservations.map((reservation, index) => (
                     <li key={reservation.id ?? `${reservation.reservation_date}-${reservation.starts_at}-${index}`}>
                       <div><strong>{formatReservationDate(reservation.reservation_date)}</strong><span>{reservation.starts_at}–{reservation.ends_at}</span></div>
-                      <div><span>Servicio #{reservation.service_id}</span><ClientStatus active={reservation.status !== 'cancelled'} /></div>
+                      <div><span>Servicio #{reservation.service_id}</span><span className={`status-badge ${reservation.status === 'CANCELLED' ? 'status-badge--inactive' : 'status-badge--active'}`}>{statusLabels[reservation.status]}</span></div>
                     </li>
                   ))}
                 </ul>

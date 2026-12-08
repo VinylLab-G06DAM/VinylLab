@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {isServiceInput, isVinylInput} from './catalog-guards'
+import {isReservationFilters, isReservationInput, isServiceInput, isVinylInput} from './catalog-guards'
 
 const vinyl = {
   name: 'Disco', author: 'Grupo', price: 10, stock: 0, is_active: true, genre: null,
@@ -27,5 +27,19 @@ describe('catalog IPC guards', () => {
     const withoutStatus: Record<string, unknown> = {...service}
     delete withoutStatus.is_active
     expect(isServiceInput(withoutStatus)).toBe(false)
+  })
+
+  it('acepta solo reservas con fechas, horas y estados del contrato', () => {
+    const reservation = {
+      client_id: 1, service_id: 2, reservation_date: '2026-12-10', starts_at: '10:00:00',
+      ends_at: '11:00:00', status: 'PENDING', notes: null,
+    }
+    expect(isReservationInput(reservation)).toBe(true)
+    expect(isReservationInput({...reservation, status: 'pending'})).toBe(false)
+    expect(isReservationInput({...reservation, reservation_date: '2026-02-30'})).toBe(false)
+    expect(isReservationInput({...reservation, starts_at: '25:00'})).toBe(false)
+    expect(isReservationInput({...reservation, id: 4})).toBe(false)
+    expect(isReservationFilters({date: '2026-12-10', clientId: 3})).toBe(true)
+    expect(isReservationFilters({date: '10/12/2026'})).toBe(false)
   })
 })

@@ -2,13 +2,15 @@ import {useCallback, useRef, type ReactNode} from 'react'
 import {BusyButton} from '../components/StateViews'
 import {useModalFocus} from '../hooks/useModalFocus'
 
-export type BadgeTone = 'active' | 'inactive' | 'out-of-stock' | 'locked'
+export type BadgeTone = 'active' | 'inactive' | 'out-of-stock' | 'locked' | 'danger' | 'neutral'
 
 const badgeClasses: Record<BadgeTone, string> = {
   active: 'status-badge--active',
   inactive: 'status-badge--inactive',
   'out-of-stock': 'status-badge--danger',
   locked: 'status-badge--locked',
+  danger: 'status-badge--danger',
+  neutral: 'status-badge--neutral',
 }
 
 export function Badge({tone, children, description}: {tone: BadgeTone; children: ReactNode; description?: string}) {
