@@ -61,6 +61,26 @@ El login no incluye limitación de intentos. No expongas directamente las APIs
 a Internet: para un despliegue real se necesitan HTTPS, control de acceso de
 red, limitación de intentos y una solución transaccional para los datos.
 
+### Levantar juntas las APIs desktop
+
+`scripts/start_desktop_apis.ps1` arranca clientes, vinilos, servicios y reservas
+(puertos 8100–8103) y, con `-DatabaseUrl`, pedidos (8104). Genera una
+`VINYLLAB_JWT_SECRET` aleatoria compartida por todos los procesos de esa
+ejecución y usa un único `VINYLLAB_ADMIN_FILE` (por defecto
+`%LOCALAPPDATA%\VinylLab\desktop-admin.json`; si no existe, lanza
+`python -m models.admin_auth`). Así, el token de `POST /admin/login` de
+cualquiera de ellas sirve en todas. La clave y los PID se guardan en
+`%LOCALAPPDATA%\VinylLab\desktop-apis`, fuera del repositorio; los registros, en
+su subcarpeta `logs`. `scripts/stop_desktop_apis.ps1` los detiene.
+
+```powershell
+.\scripts\start_desktop_apis.ps1
+.\scripts\stop_desktop_apis.ps1
+```
+
+El recorrido completo móvil–desktop con datos ficticios está en
+[desktop-e2e.md](./desktop-e2e.md).
+
 ## Postman (`postman/`)
 Una colección por spec. Cada petición incluye tests de código de estado. Cada colección necesita sus dos APIs (móvil en el puerto 8000 y desktop en el 8001):
 

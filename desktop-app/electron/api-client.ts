@@ -175,14 +175,17 @@ function isShippingAddress(value: unknown): value is ShippingAddress {
 
 function isOrder(value: unknown): value is Order {
   if (!isRecord(value)) return false
-  const address = propertyOrDefault(value, 'shipping_address', null)
+  // These fields are nullable but required by the OpenAPI Order schema, so they must be present.
+  const nullableRequired = ['shipping_address', ...orderDateFields, 'refund_failure_reason']
+  if (!nullableRequired.every((key) => key in value)) return false
+  const address = value.shipping_address
   return isInteger(value.id) && isInteger(value.client_id) &&
     isOneOf(deliveryMethods, value.delivery_method) && isOneOf(paymentMethods, value.payment_method) &&
     isOneOf(fulfillmentStatuses, value.fulfillment_status) && isOneOf(paymentStatuses, value.payment_status) &&
     isFiniteNumber(value.subtotal) && isFiniteNumber(value.shipping_cost) && isFiniteNumber(value.total) &&
     (address === null || isShippingAddress(address)) &&
-    orderDateFields.every((key) => isNullableString(propertyOrDefault(value, key, null))) &&
-    isNullableString(propertyOrDefault(value, 'refund_failure_reason', null)) &&
+    orderDateFields.every((key) => isNullableString(value[key])) &&
+    isNullableString(value.refund_failure_reason) &&
     isString(value.created_at) && isString(value.updated_at) &&
     isArrayOf(value.lines, isOrderLine)
 }
