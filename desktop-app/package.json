@@ -23,24 +23,25 @@
     "@testing-library/user-event": "^14.6.14",
     "@types/react": "^18.2.64",
     "@types/react-dom": "^18.2.21",
-    "@typescript-eslint/eslint-plugin": "^7.1.1",
-    "@typescript-eslint/parser": "^7.1.1",
-    "@vitejs/plugin-react": "^4.2.1",
-    "electron": "^30.0.1",
-    "electron-builder": "^24.13.3",
-    "eslint": "^8.57.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^8.57.1",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
     "jsdom": "^25.0.1",
     "typescript": "^5.2.2",
-    "vite": "^5.1.6",
+    "vite": "^8.4.2",
     "vite-plugin-electron": "^0.28.6",
     "vite-plugin-electron-renderer": "^0.14.5",
-    "vitest": "^2.1.9"
+    "vitest": "^5.1.2"
   },
   "main": "dist-electron/main.js",
   "allowScripts": {
     "electron@30.5.1": true,
-    "esbuild@0.21.5": true
+    "esbuild@0.28.2": true
   }
 }

@@ -82,6 +82,10 @@ no incluye Electron y su código nunca entra en el build.
 | `npm run check` | TypeScript, ESLint, `npm test` y build de renderer, main y preload (lo mismo que CI) |
 | `npm run capture:screens` | Capturas a 1440×1024 de cada pantalla y estado para la revisión visual |
 
+Para revisar las dependencias, ejecuta `npm audit`. Evita `npm audit fix --force`: puede instalar
+versiones incompatibles. Algunos avisos afectan a dependencias transitivas de las herramientas de
+compilación y pueden requerir una actualización compatible de sus mantenedores.
+
 Organización de las pruebas:
 
 - **Cliente HTTP, validadores y sesión** (`electron/*.test.ts`): rutas y cuerpos, normalización,
