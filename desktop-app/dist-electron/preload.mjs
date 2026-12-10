@@ -1,1 +1,49 @@
-"use strict";const r=require("electron"),s={session:{get:()=>r.ipcRenderer.invoke("session:get"),login:e=>r.ipcRenderer.invoke("session:login",e),logout:()=>r.ipcRenderer.invoke("session:logout"),onEnded:e=>{const i=(t,n)=>e(n);return r.ipcRenderer.on("session:ended",i),()=>r.ipcRenderer.removeListener("session:ended",i)}},clients:{list:()=>r.ipcRenderer.invoke("clients:list"),get:e=>r.ipcRenderer.invoke("clients:get",e),create:e=>r.ipcRenderer.invoke("clients:create",e),update:(e,i)=>r.ipcRenderer.invoke("clients:update",e,i),remove:e=>r.ipcRenderer.invoke("clients:remove",e)},vinyls:{list:()=>r.ipcRenderer.invoke("vinyls:list"),get:e=>r.ipcRenderer.invoke("vinyls:get",e),create:e=>r.ipcRenderer.invoke("vinyls:create",e),update:(e,i)=>r.ipcRenderer.invoke("vinyls:update",e,i),remove:e=>r.ipcRenderer.invoke("vinyls:remove",e)},services:{list:()=>r.ipcRenderer.invoke("services:list"),get:e=>r.ipcRenderer.invoke("services:get",e),create:e=>r.ipcRenderer.invoke("services:create",e),update:(e,i)=>r.ipcRenderer.invoke("services:update",e,i),deactivate:e=>r.ipcRenderer.invoke("services:deactivate",e),remove:e=>r.ipcRenderer.invoke("services:remove",e)},reservations:{list:e=>r.ipcRenderer.invoke("reservations:list",e),get:e=>r.ipcRenderer.invoke("reservations:get",e),create:e=>r.ipcRenderer.invoke("reservations:create",e),update:(e,i)=>r.ipcRenderer.invoke("reservations:update",e,i),remove:e=>r.ipcRenderer.invoke("reservations:remove",e)},orders:{list:()=>r.ipcRenderer.invoke("orders:list"),get:e=>r.ipcRenderer.invoke("orders:get",e),updateFulfillment:(e,i)=>r.ipcRenderer.invoke("orders:fulfillment",e,i),updatePayment:(e,i)=>r.ipcRenderer.invoke("orders:payment",e,i)}};r.contextBridge.exposeInMainWorld("desktopApi",s);
+let electron = require("electron");
+// electron/preload.ts
+electron.contextBridge.exposeInMainWorld("desktopApi", {
+	session: {
+		get: () => electron.ipcRenderer.invoke("session:get"),
+		login: (credentials) => electron.ipcRenderer.invoke("session:login", credentials),
+		logout: () => electron.ipcRenderer.invoke("session:logout"),
+		onEnded: (listener) => {
+			const handler = (_event, reason) => listener(reason);
+			electron.ipcRenderer.on("session:ended", handler);
+			return () => electron.ipcRenderer.removeListener("session:ended", handler);
+		}
+	},
+	clients: {
+		list: () => electron.ipcRenderer.invoke("clients:list"),
+		get: (clientId) => electron.ipcRenderer.invoke("clients:get", clientId),
+		create: (input) => electron.ipcRenderer.invoke("clients:create", input),
+		update: (clientId, input) => electron.ipcRenderer.invoke("clients:update", clientId, input),
+		remove: (clientId) => electron.ipcRenderer.invoke("clients:remove", clientId)
+	},
+	vinyls: {
+		list: () => electron.ipcRenderer.invoke("vinyls:list"),
+		get: (vinylId) => electron.ipcRenderer.invoke("vinyls:get", vinylId),
+		create: (input) => electron.ipcRenderer.invoke("vinyls:create", input),
+		update: (vinylId, input) => electron.ipcRenderer.invoke("vinyls:update", vinylId, input),
+		remove: (vinylId) => electron.ipcRenderer.invoke("vinyls:remove", vinylId)
+	},
+	services: {
+		list: () => electron.ipcRenderer.invoke("services:list"),
+		get: (serviceId) => electron.ipcRenderer.invoke("services:get", serviceId),
+		create: (input) => electron.ipcRenderer.invoke("services:create", input),
+		update: (serviceId, input) => electron.ipcRenderer.invoke("services:update", serviceId, input),
+		deactivate: (serviceId) => electron.ipcRenderer.invoke("services:deactivate", serviceId),
+		remove: (serviceId) => electron.ipcRenderer.invoke("services:remove", serviceId)
+	},
+	reservations: {
+		list: (filters) => electron.ipcRenderer.invoke("reservations:list", filters),
+		get: (reservationId) => electron.ipcRenderer.invoke("reservations:get", reservationId),
+		create: (input) => electron.ipcRenderer.invoke("reservations:create", input),
+		update: (reservationId, input) => electron.ipcRenderer.invoke("reservations:update", reservationId, input),
+		remove: (reservationId) => electron.ipcRenderer.invoke("reservations:remove", reservationId)
+	},
+	orders: {
+		list: () => electron.ipcRenderer.invoke("orders:list"),
+		get: (orderId) => electron.ipcRenderer.invoke("orders:get", orderId),
+		updateFulfillment: (orderId, status) => electron.ipcRenderer.invoke("orders:fulfillment", orderId, status),
+		updatePayment: (orderId, status) => electron.ipcRenderer.invoke("orders:payment", orderId, status)
+	}
+});

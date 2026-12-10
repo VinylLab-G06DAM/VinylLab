@@ -26,6 +26,15 @@
             "avatar": null,
             "is_active": true,
             "password_hash": "890668f41ec363306466d0d532f84af2$7166831b6dd627fd5c4e7f5e079456831e4fde18ac314a00eba1d898d5f6c68e"
+        },
+        {
+            "id": 4,
+            "name": "tonto",
+            "email": "tonto@gmail.com",
+            "phone": null,
+            "avatar": null,
+            "is_active": true,
+            "password_hash": "168558cce5e6ae8ced0ea60a085eb070$d646441502378a11ece34f2d05eb74441622ae841521d225b5dde22e6345b7c1"
         }
     ]
 }
