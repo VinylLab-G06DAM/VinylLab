@@ -13,6 +13,21 @@ visual a 1440×1024 en [`desktop-design-review.md`](../SDD/specs/006-frontend-sp
 - PostgreSQL solo si quieres usar **Reservas de discos** (API de pedidos, opcional).
 - Windows 10/11 para generar el instalador `.exe`. En macOS o Linux se generan `.dmg` o `AppImage`.
 
+
+## Inicio desde 0
+.\scripts\stop_desktop_apis.ps1                                                                                                   
+>> $db = (Get-Content -Raw .\.vinyllab-runtime\state.json | ConvertFrom-Json).databaseUrl
+>> .\scripts\start_desktop_apis.ps1 -DatabaseUrl $db
+>> 
+>> $env:VINYLLAB_DESKTOP_CLIENTS_API_URL = 'http://127.0.0.1:8100'
+>> $env:VINYLLAB_DESKTOP_VINYLS_API_URL = 'http://127.0.0.1:8101'
+>> $env:VINYLLAB_DESKTOP_SERVICES_API_URL = 'http://127.0.0.1:8102'
+>> $env:VINYLLAB_DESKTOP_RESERVATIONS_API_URL = 'http://127.0.0.1:8103'
+>> $env:VINYLLAB_DESKTOP_ORDERS_API_URL = 'http://127.0.0.1:8104'
+>> 
+>> cd .\desktop-app
+>> npm run dev
+
 ## Puesta en marcha desde un clon limpio
 
 1. Instala las dependencias del escritorio:
@@ -81,6 +96,10 @@ no incluye Electron y su código nunca entra en el build.
 | `npm test` | Vitest: unidades, componentes, páginas, flujos integrados y contrato OpenAPI |
 | `npm run check` | TypeScript, ESLint, `npm test` y build de renderer, main y preload (lo mismo que CI) |
 | `npm run capture:screens` | Capturas a 1440×1024 de cada pantalla y estado para la revisión visual |
+
+Para revisar las dependencias, ejecuta `npm audit`. Evita `npm audit fix --force`: puede instalar
+versiones incompatibles. Algunos avisos afectan a dependencias transitivas de las herramientas de
+compilación y pueden requerir una actualización compatible de sus mantenedores.
 
 Organización de las pruebas:
 
