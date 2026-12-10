@@ -1,7 +1,12 @@
 Start
 
+UI
 Write 'cd .\desktop-app' in the terminal.
 write 'npm.cmd run dev' in the terminal.
+
+SERVER
+Stay out of './desktop-app' in the cd.
+Write '.\.venv\Scripts\python.exe -m uvicorn movil.vinyl_movil_api:app --host 127.0.0.1 --port 8000' in the terminal.
 
 File structure
 

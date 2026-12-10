@@ -31,6 +31,8 @@ type Vinyl = {
   description?: string | null
 }
 
+const [retryCount, setRetryCount] = useState(0)
+
 function isVinyl(value: unknown): value is Vinyl {
   if (typeof value !== 'object' || value === null) return false
 
@@ -58,6 +60,9 @@ function App() {
 
     async function loadVinyls() {
       try {
+        setLoadingVinyls(true)
+        setVinylError('')
+
         const data = await window.vinylApi.listVinyls()
 
         if (!Array.isArray(data) || !data.every(isVinyl)) {
@@ -85,7 +90,7 @@ function App() {
     return () => {
       active = false
     }
-    }, [])
+    }, [retryCount])
 
   return (
     <main>
@@ -129,7 +134,12 @@ function App() {
             {loadingVinyls ? (
               <p>Cargando discos...</p>
             ) : vinylError ? (
-              <p role="alert">{vinylError}</p>
+              <>
+                <p role="alert">{vinylError}</p>
+                <button onClick={() => setRetryCount((count) => count + 1)}>
+                  Volver a intentar
+                </button>
+              </>
             ) : vinyls.length === 0 ? (
               <p>No hay discos disponibles.</p>
             ) : (
