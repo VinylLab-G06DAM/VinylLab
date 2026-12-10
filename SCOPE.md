@@ -1,7 +1,7 @@
 # VinylLab — Project Scope (Backend, Database & Documentation)
 
 This document defines the **current project scope** for **VinylLab**.  
-The baseline scope covers the **Database (PostgreSQL)**, the **RESTful API (FastAPI)** serving both clients, and **Technical Documentation & API Testing**. [Feature 005](SDD/specs/005-mobile-app/spec.md) extends it with an Android client for catalog browsing, account management and personal reservations. The SDD tracks the Android release and the later order and payment work separately.
+The baseline scope covers the **Database (PostgreSQL)**, the **RESTful API (FastAPI)** serving both clients, and **Technical Documentation & API Testing**. [Feature 005](SDD/specs/005-mobile-app/spec.md) extends it with an Android client for catalog browsing, account management and personal reservations. [Feature 006](SDD/specs/006-frontend-sprint03/spec.md) adds an installed Electron administration client for the supported desktop contracts. The SDD tracks both client deliveries and the later order and payment work separately.
 
 > **Current Prototype Status:**  
 > [main.py](main.py) and [ddbb.json](ddbb.json) are currently used for initial FastAPI experimentation. The production target database is **PostgreSQL**, and the initial endpoint draft is tracked in [notes.txt](notes.txt).
@@ -16,8 +16,16 @@ The baseline scope covers the **Database (PostgreSQL)**, the **RESTful API (Fast
   - Business validation rules (such as reservation slot control) and standard HTTP/JSON conventions.
   - Technical documentation and an exported API test collection / OpenAPI specification.
   - Android client for the record and service catalogs, account and personal reservations (feature 005).
+  - Installed Electron administration client for clients, vinyls, services and
+    service reservations backed by the versioned desktop OpenAPI contracts
+    (feature 006, issue #31).
+  - PostgreSQL order and order-line persistence, authenticated personal order APIs and atomic stock control (feature 005, issue #36).
 - **Out of Scope (Current Phase):**
-  - Building the Desktop Admin Web UI.
+  - A separate browser-only administration website; the agreed desktop target
+    is the installed Electron client described by feature 006.
+  - Administrative disc-rental actions, store schedules, holidays,
+    notifications and shared store settings until their backend contracts are
+    approved. Their Figma controls must not be presented as functional first.
 
 ---
 
@@ -56,6 +64,9 @@ The FastAPI backend acts as the single API serving two clients: **Mobile (Client
    - **Desktop:** Consult the daily agenda, search/filter reservations by date or client, and create, modify, or delete reservations.
 4. **Slot Control & Consistency (Shared Rule)**
    - Implement a centralized validation rule in the API (and database constraints/transactions where applicable) to verify time-slot availability and **prevent simultaneous double reservations**.
+5. **Orders & Transactional Stock**
+   - Mobile clients confirm, list and cancel only their own orders. PostgreSQL calculates totals, charges 5 EUR for Spanish delivery and locks stock rows so concurrent checkouts cannot oversell.
+   - Administrative order routes keep payment and fulfillment state independent; delivery requires a recorded payment.
 
 ### API Format & Standards
 
