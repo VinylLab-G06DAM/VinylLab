@@ -13,7 +13,10 @@ function validItem(item, kind) {
   if (!Number.isInteger(item.id) || typeof item.name !== "string" ||
       typeof item.price !== "number" || !Number.isFinite(item.price)) return false;
   return kind === "vinyls"
-    ? typeof item.author === "string" && Number.isInteger(item.stock)
+    ? typeof item.author === "string" && Number.isInteger(item.stock) &&
+      (item.rental_price == null || (typeof item.rental_price === "number" && Number.isFinite(item.rental_price) && item.rental_price >= 0)) &&
+      (item.rental_days == null || (Number.isInteger(item.rental_days) && item.rental_days > 0)) &&
+      (item.rental_available == null || typeof item.rental_available === "boolean")
     : Number.isInteger(item.duration_minutes);
 }
 

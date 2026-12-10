@@ -1,8 +1,13 @@
-import {useState, useEffect} from 'react'
+import {useEffect, useState} from 'react'
+import type {PublicSession, SessionEndReason} from './contracts'
+import {LoadingState} from './components/StateViews'
+import {AdminShell} from './features/AdminShell'
+import {LoginScreen} from './features/LoginScreen'
 import './App.css'
 
-type Section = 'home' | 'services' | 'vinyls' | 'reservations'
+type SessionState = PublicSession | null | undefined
 
+<<<<<<< HEAD
 const sections: Record<Section, {title: string, description: string}> = {
   home: {
     title: 'VINYLLAB.',
@@ -45,19 +50,25 @@ function isVinyl(value: unknown): value is Vinyl {
     Number.isFinite(vinyl.price) &&
     Number.isInteger(vinyl.stock)
   )
+=======
+function sessionEndMessage(reason: SessionEndReason): string {
+  return reason === 'expired'
+    ? 'La sesión ha caducado. Inicia sesión de nuevo para continuar.'
+    : 'La API rechazó la sesión administrativa. Inicia sesión de nuevo.'
+>>>>>>> a8b019408e71585c755ef224120eca1bb45a8bc0
 }
 
 function App() {
-  const [section, setSection] = useState<Section>('home')
-  const currentSection = sections[section]
-  const [selectedVinyl, setSelectedVinyl] = useState<Vinyl | null>(null)
-  const [vinyls, setVinyls] = useState<Vinyl[]>([])
-  const [loadingVinyls, setLoadingVinyls] = useState(true)
-  const [vinylError, setVinylError] = useState('')
+  const [session, setSession] = useState<SessionState>(undefined)
+  const [sessionMessage, setSessionMessage] = useState('')
 
   useEffect(() => {
     let active = true
+    void window.desktopApi.session.get().then((currentSession) => {
+      if (active) setSession(currentSession)
+    })
 
+<<<<<<< HEAD
     async function loadVinyls() {
       try {
         setLoadingVinyls(true)
@@ -86,23 +97,44 @@ function App() {
     }
 
     void loadVinyls()
+=======
+    const unsubscribe = window.desktopApi.session.onEnded((reason) => {
+      setSessionMessage(sessionEndMessage(reason))
+      setSession(null)
+    })
+>>>>>>> a8b019408e71585c755ef224120eca1bb45a8bc0
 
     return () => {
       active = false
+      unsubscribe()
     }
+<<<<<<< HEAD
     }, [retryCount])
+=======
+  }, [])
+>>>>>>> a8b019408e71585c755ef224120eca1bb45a8bc0
 
-  return (
-    <main>
-      <h1>{currentSection.title}</h1>
-      <p>{currentSection.description}</p>
+  if (session === undefined) {
+    return (
+      <main className="session-loading">
+        <LoadingState title="Comprobando la sesión" description="Preparando el acceso administrativo." compact />
+      </main>
+    )
+  }
 
-      <nav aria-label="Secciones">
-        <button 
-          className={section === 'home' ? 'active' : ''} 
-          onClick={() => setSection('home')}>
-          Inicio</button>
+  if (session === null) {
+    return (
+      <LoginScreen
+        sessionMessage={sessionMessage}
+        onAuthenticated={(authenticatedSession) => {
+          setSessionMessage('')
+          setSession(authenticatedSession)
+        }}
+      />
+    )
+  }
 
+<<<<<<< HEAD
         <button 
           className={section === 'services' ? 'active' : ''}
           onClick={() => setSection('services')}>
@@ -158,6 +190,9 @@ function App() {
       )}
     </main>
   )
+=======
+  return <AdminShell session={session} onLogout={() => setSession(null)} />
+>>>>>>> a8b019408e71585c755ef224120eca1bb45a8bc0
 }
 
 export default App

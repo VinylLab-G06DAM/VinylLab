@@ -18,6 +18,19 @@ test("consulta las listas y el detalle en las APIs correspondientes", async (t) 
   assert.deepEqual(urls, ["http://vinyl-api.test/vinyls", "http://service-api.test/services/3"]);
 });
 
+test("acepta el contrato de alquiler del catálogo y rechaza valores inválidos", async (t) => {
+  const originalFetch = global.fetch;
+  t.after(() => { global.fetch = originalFetch; });
+  const rentable = {
+    id: 7, name: "Azul Profundo", author: "Marta Salas", price: 28, stock: 3,
+    rental_price: 5, rental_days: 7, rental_available: true,
+  };
+  global.fetch = async () => ({ ok: true, json: async () => rentable });
+  assert.deepEqual(await fetchCatalog("vinyls", 7), rentable);
+  global.fetch = async () => ({ ok: true, json: async () => ({ ...rentable, rental_days: 0 }) });
+  await assert.rejects(fetchCatalog("vinyls", 7), /respuesta inesperada/);
+});
+
 test("comunica errores de conexión, HTTP y respuestas inesperadas", async (t) => {
   const originalFetch = global.fetch;
   t.after(() => { global.fetch = originalFetch; });

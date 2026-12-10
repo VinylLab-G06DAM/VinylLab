@@ -15,6 +15,7 @@ env.bak/
 .env
 .env.*
 !.env.example
+.vinyllab-runtime/
 
 # Distribution / packaging
 build/

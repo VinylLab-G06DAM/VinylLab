@@ -13,6 +13,8 @@ Especificaciones exportadas de cada API. FastAPI también las sirve en vivo en `
 | `openapi/desktop_services.openapi.json` | `desktop.service_desktop_api:app` |
 | `openapi/movil_reservations.openapi.json` | `movil.reservation_movil_api:app` |
 | `openapi/desktop_reservations.openapi.json` | `desktop.reservation_desktop_api:app` |
+| `openapi/movil_orders.openapi.json` | `movil.order_movil_api:app` |
+| `openapi/desktop_orders.openapi.json` | `desktop.order_desktop_api:app` |
 
 Para regenerarlas tras cambiar endpoints:
 
@@ -20,7 +22,7 @@ Para regenerarlas tras cambiar endpoints:
 python -c "import json; from movil.user_movil_api import app; open('docs/openapi/movil_users.openapi.json','w',encoding='utf-8').write(json.dumps(app.openapi(), indent=2, ensure_ascii=False) + '\n')"
 ```
 
-Las APIs móviles de usuarios y reservas y las cuatro APIs desktop requieren la misma clave
+Las APIs móviles de usuarios, reservas y pedidos y las cinco APIs desktop requieren la misma clave
 `VINYLLAB_JWT_SECRET` (mínimo 32 bytes) en su entorno al arrancar. El login
 devuelve un Bearer JWT válido 60 minutos; cambiar la contraseña invalida los
 tokens anteriores. Las rutas de perfil y reservas exigen ese token.
@@ -32,6 +34,9 @@ $env:VINYLLAB_JWT_SECRET = Read-Host "Clave JWT"
 ```
 
 No incluyas la clave en el código ni la compartas.
+
+Los pedidos usan PostgreSQL y dos APIs adicionales. Sus contratos, migración,
+configuración, reglas de stock e idempotencia están en [orders-api.md](./orders-api.md).
 
 Las APIs desktop también requieren una cuenta administrativa. Define
 `VINYLLAB_ADMIN_FILE` con la ruta absoluta de un archivo **fuera del proyecto**
@@ -55,6 +60,26 @@ Al sustituir las credenciales se invalidan los tokens administrativos anteriores
 El login no incluye limitación de intentos. No expongas directamente las APIs
 a Internet: para un despliegue real se necesitan HTTPS, control de acceso de
 red, limitación de intentos y una solución transaccional para los datos.
+
+### Levantar juntas las APIs desktop
+
+`scripts/start_desktop_apis.ps1` arranca clientes, vinilos, servicios y reservas
+(puertos 8100–8103) y, con `-DatabaseUrl`, pedidos (8104). Genera una
+`VINYLLAB_JWT_SECRET` aleatoria compartida por todos los procesos de esa
+ejecución y usa un único `VINYLLAB_ADMIN_FILE` (por defecto
+`%LOCALAPPDATA%\VinylLab\desktop-admin.json`; si no existe, lanza
+`python -m models.admin_auth`). Así, el token de `POST /admin/login` de
+cualquiera de ellas sirve en todas. La clave y los PID se guardan en
+`%LOCALAPPDATA%\VinylLab\desktop-apis`, fuera del repositorio; los registros, en
+su subcarpeta `logs`. `scripts/stop_desktop_apis.ps1` los detiene.
+
+```powershell
+.\scripts\start_desktop_apis.ps1
+.\scripts\stop_desktop_apis.ps1
+```
+
+El recorrido completo móvil–desktop con datos ficticios está en
+[desktop-e2e.md](./desktop-e2e.md).
 
 ## Postman (`postman/`)
 Una colección por spec. Cada petición incluye tests de código de estado. Cada colección necesita sus dos APIs (móvil en el puerto 8000 y desktop en el 8001):
@@ -97,10 +122,12 @@ psql -d vinyllab -f sql/ddl/01_users.sql
 psql -d vinyllab -f sql/ddl/02_vinyls.sql
 psql -d vinyllab -f sql/ddl/03_services.sql
 psql -d vinyllab -f sql/ddl/04_reservations.sql
+psql -d vinyllab -f sql/ddl/05_orders.sql
 psql -d vinyllab -f sql/dml/01_users.sql
 psql -d vinyllab -f sql/dml/02_vinyls.sql
 psql -d vinyllab -f sql/dml/03_services.sql
 psql -d vinyllab -f sql/dml/04_reservations.sql
+psql -d vinyllab -f sql/dml/05_orders.sql
 ```
 
 `04_reservations.sql` necesita la extensión `btree_gist` (el script la crea) para la restricción `EXCLUDE` que impide solapes.

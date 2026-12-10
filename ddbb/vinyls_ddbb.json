@@ -11,7 +11,10 @@
             "cover_url": "https://example.com/covers/kind-of-blue.jpg",
             "stock": 5,
             "description": "Modal jazz landmark, 180 g reissue.",
-            "label": "Columbia"
+            "label": "Columbia",
+            "rental_price": 5.0,
+            "rental_days": 7,
+            "rental_available": true
         },
         {
             "id": 2,
@@ -24,7 +27,10 @@
             "cover_url": "https://example.com/covers/abbey-road.jpg",
             "stock": 0,
             "description": "Sold out — still listed in the mobile catalog.",
-            "label": "Apple Records"
+            "label": "Apple Records",
+            "rental_price": 6.0,
+            "rental_days": 7,
+            "rental_available": true
         },
         {
             "id": 3,
@@ -37,7 +43,10 @@
             "cover_url": null,
             "stock": 3,
             "description": null,
-            "label": "Columbia"
+            "label": "Columbia",
+            "rental_price": 7.0,
+            "rental_days": 7,
+            "rental_available": true
         },
         {
             "id": 4,
@@ -50,7 +59,10 @@
             "cover_url": null,
             "stock": 2,
             "description": "Inactive: hidden from the mobile catalog.",
-            "label": "Epic"
+            "label": "Epic",
+            "rental_price": 4.0,
+            "rental_days": 7,
+            "rental_available": false
         }
     ]
 }

@@ -376,13 +376,6 @@
           "type": {
             "type": "string",
             "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
           }
         },
         "type": "object",
@@ -480,6 +473,30 @@
               }
             ],
             "title": "Label"
+          },
+          "rental_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rental Price"
+          },
+          "rental_days": {
+            "type": "integer",
+            "maximum": 30.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Rental Days",
+            "default": 7
+          },
+          "rental_available": {
+            "type": "boolean",
+            "title": "Rental Available",
+            "default": true
           },
           "id": {
             "type": "integer",
@@ -582,6 +599,30 @@
               }
             ],
             "title": "Label"
+          },
+          "rental_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rental Price"
+          },
+          "rental_days": {
+            "type": "integer",
+            "maximum": 30.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Rental Days",
+            "default": 7
+          },
+          "rental_available": {
+            "type": "boolean",
+            "title": "Rental Available",
+            "default": true
           }
         },
         "type": "object",
