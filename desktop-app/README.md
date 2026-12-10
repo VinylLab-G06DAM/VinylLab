@@ -13,6 +13,21 @@ visual a 1440×1024 en [`desktop-design-review.md`](../SDD/specs/006-frontend-sp
 - PostgreSQL solo si quieres usar **Reservas de discos** (API de pedidos, opcional).
 - Windows 10/11 para generar el instalador `.exe`. En macOS o Linux se generan `.dmg` o `AppImage`.
 
+
+## Inicio desde 0
+.\scripts\stop_desktop_apis.ps1                                                                                                   
+>> $db = (Get-Content -Raw .\.vinyllab-runtime\state.json | ConvertFrom-Json).databaseUrl
+>> .\scripts\start_desktop_apis.ps1 -DatabaseUrl $db
+>> 
+>> $env:VINYLLAB_DESKTOP_CLIENTS_API_URL = 'http://127.0.0.1:8100'
+>> $env:VINYLLAB_DESKTOP_VINYLS_API_URL = 'http://127.0.0.1:8101'
+>> $env:VINYLLAB_DESKTOP_SERVICES_API_URL = 'http://127.0.0.1:8102'
+>> $env:VINYLLAB_DESKTOP_RESERVATIONS_API_URL = 'http://127.0.0.1:8103'
+>> $env:VINYLLAB_DESKTOP_ORDERS_API_URL = 'http://127.0.0.1:8104'
+>> 
+>> cd .\desktop-app
+>> npm run dev
+
 ## Puesta en marcha desde un clon limpio
 
 1. Instala las dependencias del escritorio:
