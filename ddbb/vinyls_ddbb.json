@@ -1,7 +1,6 @@
 {
     "vinyls": [
         {
-            "id": 1,
             "name": "Kind of Blue",
             "author": "Miles Davis",
             "price": 29.99,
@@ -9,15 +8,15 @@
             "genre": "Jazz",
             "release_year": 1959,
             "cover_url": "https://example.com/covers/kind-of-blue.jpg",
-            "stock": 5,
+            "stock": 4,
             "description": "Modal jazz landmark, 180 g reissue.",
             "label": "Columbia",
             "rental_price": 5.0,
             "rental_days": 7,
-            "rental_available": true
+            "rental_available": true,
+            "id": 1
         },
         {
-            "id": 2,
             "name": "Abbey Road",
             "author": "The Beatles",
             "price": 34.5,
@@ -30,10 +29,10 @@
             "label": "Apple Records",
             "rental_price": 6.0,
             "rental_days": 7,
-            "rental_available": true
+            "rental_available": true,
+            "id": 2
         },
         {
-            "id": 3,
             "name": "Random Access Memories",
             "author": "Daft Punk",
             "price": 39.0,
@@ -46,10 +45,10 @@
             "label": "Columbia",
             "rental_price": 7.0,
             "rental_days": 7,
-            "rental_available": true
+            "rental_available": true,
+            "id": 3
         },
         {
-            "id": 4,
             "name": "Thriller",
             "author": "Michael Jackson",
             "price": 27.0,
@@ -62,7 +61,8 @@
             "label": "Epic",
             "rental_price": 4.0,
             "rental_days": 7,
-            "rental_available": false
+            "rental_available": false,
+            "id": 4
         }
     ]
 }
