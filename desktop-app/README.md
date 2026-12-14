@@ -6,7 +6,7 @@ APIs FastAPI desktop. Los límites de seguridad y contratos están en
 [`desktop-architecture.md`](../SDD/specs/006-frontend-sprint03/desktop-architecture.md) y la revisión
 visual a 1440×1024 en [`desktop-design-review.md`](../SDD/specs/006-frontend-sprint03/desktop-design-review.md).
 
-## Requisitos
+## RequisitosYa
 
 - Node.js 22 (CI usa 22.13.1) con su npm.
 - Python 3.14 (la versión de CI) con las dependencias de `requirements.txt` para las APIs.
@@ -16,17 +16,17 @@ visual a 1440×1024 en [`desktop-design-review.md`](../SDD/specs/006-frontend-sp
 
 ## Inicio desde 0
 .\scripts\stop_desktop_apis.ps1                                                                                                   
->> $db = (Get-Content -Raw .\.vinyllab-runtime\state.json | ConvertFrom-Json).databaseUrl
->> .\scripts\start_desktop_apis.ps1 -DatabaseUrl $db
->> 
->> $env:VINYLLAB_DESKTOP_CLIENTS_API_URL = 'http://127.0.0.1:8100'
->> $env:VINYLLAB_DESKTOP_VINYLS_API_URL = 'http://127.0.0.1:8101'
->> $env:VINYLLAB_DESKTOP_SERVICES_API_URL = 'http://127.0.0.1:8102'
->> $env:VINYLLAB_DESKTOP_RESERVATIONS_API_URL = 'http://127.0.0.1:8103'
->> $env:VINYLLAB_DESKTOP_ORDERS_API_URL = 'http://127.0.0.1:8104'
->> 
->> cd .\desktop-app
->> npm run dev
+$db = (Get-Content -Raw .\.vinyllab-runtime\state.json | ConvertFrom-Json).databaseUrl
+.\scripts\start_desktop_apis.ps1 -DatabaseUrl $db
+
+$env:VINYLLAB_DESKTOP_CLIENTS_API_URL = 'http://127.0.0.1:8100'
+$env:VINYLLAB_DESKTOP_VINYLS_API_URL = 'http://127.0.0.1:8101'
+$env:VINYLLAB_DESKTOP_SERVICES_API_URL = 'http://127.0.0.1:8102'
+$env:VINYLLAB_DESKTOP_RESERVATIONS_API_URL = 'http://127.0.0.1:8103'
+$env:VINYLLAB_DESKTOP_ORDERS_API_URL = 'http://127.0.0.1:8104'
+
+cd .\desktop-app
+npm run dev
 
 ## Puesta en marcha desde un clon limpio
 
