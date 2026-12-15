@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import App from "../App";
@@ -177,6 +177,28 @@ test("muestra un conflicto, permite reservar otra hora y cancelar desde la lista
   expect(screen.getAllByText("Cancelada")).toHaveLength(2);
   expect(screen.queryByRole("button", { name: "Cancelar reserva de Limpieza" })).toBeNull();
   expect(getProfile).not.toHaveBeenCalled();
+});
+
+test("actualiza el stock mientras la ficha del disco está abierta", async () => {
+  const previousState = AppState.currentState;
+  jest.useFakeTimers();
+
+  try {
+    AppState.currentState = "active";
+    fetchCatalog.mockResolvedValueOnce({ ...vinyl, stock: 4 }).mockResolvedValueOnce({ ...vinyl, stock: 2 });
+    const view = await render(<CatalogScreen kind="vinyls" selectedId={vinyl.id} />);
+    expect(screen.getByText("4 ejemplares disponibles")).toBeTruthy();
+
+    await act(async () => { await jest.advanceTimersByTimeAsync(10000); });
+    expect(screen.getByText("2 ejemplares disponibles")).toBeTruthy();
+
+    await view.unmount();
+    await act(async () => { await jest.advanceTimersByTimeAsync(10000); });
+    expect(fetchCatalog).toHaveBeenCalledTimes(2);
+  } finally {
+    AppState.currentState = previousState;
+    jest.useRealTimers();
+  }
 });
 
 test("reserva un alquiler desde la ficha y permite consultarlo y cancelarlo", async () => {

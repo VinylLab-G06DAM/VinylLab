@@ -23,6 +23,7 @@ import type {
   Vinyl,
   VinylDeleteResult,
   VinylInput,
+  VinylUpdateInput,
 } from '../src/contracts'
 import {deliveryMethods, fulfillmentStatuses, paymentMethods, paymentStatuses, reservationStatuses} from '../src/contracts'
 import {environmentKeys, type ApiConfig, type ApiService} from './config'
@@ -366,7 +367,7 @@ export class DesktopApiClient {
     return result.ok ? {ok: true, data: normalizeVinyl(result.data)} : result
   }
 
-  async updateVinyl(vinylId: number, input: VinylInput): Promise<ApiResult<Vinyl>> {
+  async updateVinyl(vinylId: number, input: VinylUpdateInput): Promise<ApiResult<Vinyl>> {
     const result = await this.item('vinyls', `vinyls/${vinylId}`, jsonBody('PUT', input), isVinyl, 'disco actualizado')
     return result.ok ? {ok: true, data: normalizeVinyl(result.data)} : result
   }

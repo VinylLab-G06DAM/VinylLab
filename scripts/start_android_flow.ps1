@@ -473,18 +473,8 @@ foreach ($sqlName in @("01_users.sql", "02_vinyls.sql", "05_orders.sql", "06_str
     Invoke-DockerSqlFile $docker $sqlPath
 }
 $env:VINYLLAB_DATABASE_URL = $databaseUrl
-$activityOutput = & $docker compose -f $ComposeFile -p $ComposeProject exec -T postgres `
-    psql -U vinyllab -d vinyllab_dev -tAc "SELECT (EXISTS (SELECT 1 FROM orders) OR EXISTS (SELECT 1 FROM rentals))::int"
-$hasActivity = (($activityOutput | Select-Object -Last 1).Trim() -eq "1")
-if (-not $hasActivity) {
-    Invoke-Checked $venvPython @((Join-Path $RepoRoot "scripts\migrate_purchases.py"), "--apply") `
-        "La migración de usuarios y vinilos"
-    Invoke-Checked $venvPython @((Join-Path $RepoRoot "scripts\migrate_purchases.py")) `
-        "La verificación de usuarios y vinilos"
-}
-else {
-    Write-Host "La base ya contiene pedidos o alquileres; se conserva su stock transaccional."
-}
+Invoke-Checked $venvPython @((Join-Path $RepoRoot "scripts\migrate_purchases.py"), "--catalog-cutover") `
+    "La migración del catálogo a PostgreSQL"
 Write-Ok "PostgreSQL y migraciones listos"
 
 Write-Step "Iniciando las cinco APIs"

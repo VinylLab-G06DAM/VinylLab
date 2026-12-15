@@ -1,10 +1,10 @@
 # Pedidos y stock transaccional
 
 Implementación de la fase de compras de la spec 005 y de la issue #36. Los
-pedidos, sus líneas y el stock que se puede vender usan PostgreSQL. Las cuentas
-y el catálogo del prototipo siguen disponibles en JSON; la migración copia sus
-registros actuales y, al confirmar, la API sincroniza también cualquier cuenta
-registrada después de esa migración.
+pedidos, alquileres y las APIs de catálogo móvil y de escritorio comparten
+el inventario de PostgreSQL. Las cuentas siguen disponibles en JSON. Al
+confirmar un pedido, la API sincroniza también las cuentas registradas después
+de la migración.
 
 ## Configuración y migración
 
@@ -17,20 +17,17 @@ psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/02_vinyls.sql
 psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/05_orders.sql
 psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/06_stripe_payments.sql
 psql $env:VINYLLAB_DATABASE_URL -v ON_ERROR_STOP=1 -f sql/ddl/07_rentals.sql
-.\.venv\Scripts\python.exe scripts/migrate_purchases.py --apply
-.\.venv\Scripts\python.exe scripts/migrate_purchases.py
+.\.venv\Scripts\python.exe scripts/migrate_purchases.py --catalog-cutover
 ```
 
-La primera ejecución inserta o actualiza por ID los usuarios y vinilos de
-`ddbb/`, ajusta sus secuencias y verifica todos los campos. La segunda es de
-solo lectura y demuestra, antes de abrir compras, que PostgreSQL coincide con el
-origen. Una diferencia devuelve código de salida distinto de cero. No se
-eliminan registros adicionales de PostgreSQL. `--apply` se bloquea en cuanto
-existe un pedido o alquiler, para no restablecer por accidente el stock ya descontado;
-después de abrir compras el stock PostgreSQL es la fuente de verdad y no debe
-compararse de nuevo con el JSON original.
+La primera ejecución importa por ID los usuarios y las fichas de `ddbb/`,
+conserva el stock de los discos que ya existen en PostgreSQL y registra la
+migración en la misma transacción. Los arranques posteriores usan el catálogo
+de PostgreSQL. Configura la misma `VINYLLAB_DATABASE_URL` en las dos APIs de
+catálogo y en las de pedidos. El script de arranque Android ya incluye la
+migración y la configuración local.
 
-No se debe habilitar la compra si la verificación falla. La URL de base de datos,
+La URL de base de datos,
 `VINYLLAB_JWT_SECRET`, la clave secreta de Stripe y el secreto del webhook son
 configuración del servidor y nunca variables `EXPO_PUBLIC_*` ni contenido de la
 app Android.

@@ -11,6 +11,7 @@ import {
   isReservationInput,
   isServiceInput,
   isVinylInput,
+  isVinylUpdateInput,
 } from './catalog-guards'
 import {loadApiConfig} from './config'
 
@@ -142,7 +143,7 @@ function registerIpcHandlers(): void {
     return apiClient ? apiClient.createVinyl(input) : configurationError()
   })
   ipcMain.handle('vinyls:update', (_event, vinylId: unknown, input: unknown) => {
-    if (!isEntityId(vinylId) || !isVinylInput(input)) {
+    if (!isEntityId(vinylId) || !isVinylUpdateInput(input)) {
       return invalidRequest('Los datos para actualizar el disco no son válidos.')
     }
     return apiClient ? apiClient.updateVinyl(vinylId, input) : configurationError()

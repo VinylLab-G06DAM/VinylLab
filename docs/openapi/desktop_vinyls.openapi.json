@@ -213,7 +213,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VinylCreate"
+                "$ref": "#/components/schemas/VinylUpdate"
               }
             }
           }
@@ -231,6 +231,9 @@
           },
           "404": {
             "description": "Vinyl not found"
+          },
+          "409": {
+            "description": "Stock changed"
           },
           "422": {
             "description": "Validation Error",
@@ -278,6 +281,9 @@
           },
           "404": {
             "description": "Vinyl not found"
+          },
+          "409": {
+            "description": "Vinyl has orders or rentals"
           },
           "422": {
             "description": "Validation Error",
@@ -633,6 +639,139 @@
         ],
         "title": "VinylCreate",
         "description": "Vinyl payload for create/update (the ID is always assigned by the system)."
+      },
+      "VinylUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "author": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Author"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Price"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre"
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1948.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Year"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^https?://"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stock",
+            "default": 0
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "rental_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rental Price"
+          },
+          "rental_days": {
+            "type": "integer",
+            "maximum": 30.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Rental Days",
+            "default": 7
+          },
+          "rental_available": {
+            "type": "boolean",
+            "title": "Rental Available",
+            "default": true
+          },
+          "expected_stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "author",
+          "price"
+        ],
+        "title": "VinylUpdate"
       }
     },
     "securitySchemes": {

@@ -18,7 +18,7 @@ $state = Get-Content -Raw -LiteralPath $StateFile | ConvertFrom-Json
 foreach ($entry in $state.processes) {
   $process = Get-Process -Id $entry.pid -ErrorAction SilentlyContinue
   if ($process) {
-    Stop-Process -Id $entry.pid -Force
+    Stop-Process -Id $entry.pid -Force -ErrorAction SilentlyContinue
     Write-Host ("  {0,-13} detenida (PID {1})" -f $entry.name, $entry.pid)
   } else {
     Write-Host ("  {0,-13} ya no estaba en marcha" -f $entry.name)

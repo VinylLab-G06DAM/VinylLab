@@ -90,7 +90,7 @@ describe('VinylsPage', () => {
     await user.click(await screen.findByRole('button', {name: `Desactivar ${vinyl.name}`}))
     await user.click(screen.getByRole('button', {name: 'Desactivar disco'}))
     await waitFor(() => expect(screen.getByText('Inactivo')).toBeTruthy())
-    const expected: Record<string, unknown> = {...serverCopy, is_active: false}
+    const expected: Record<string, unknown> = {...serverCopy, is_active: false, expected_stock: serverCopy.stock}
     delete expected.id
     expect(api.vinyls.update).toHaveBeenCalledWith(vinyl.id, expected)
   })

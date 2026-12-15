@@ -10,7 +10,7 @@ visual a 1440×1024 en [`desktop-design-review.md`](../SDD/specs/006-frontend-sp
 
 - Node.js 22 (CI usa 22.13.1) con su npm.
 - Python 3.14 (la versión de CI) con las dependencias de `requirements.txt` para las APIs.
-- PostgreSQL solo si quieres usar **Reservas de discos** (API de pedidos, opcional).
+- PostgreSQL para compartir el catálogo y el stock con Android y gestionar pedidos de discos.
 - Windows 10/11 para generar el instalador `.exe`. En macOS o Linux se generan `.dmg` o `AppImage`.
 
 
@@ -47,7 +47,8 @@ npm run dev
    ejecución, usa un único `VINYLLAB_ADMIN_FILE` (por defecto
    `%LOCALAPPDATA%\VinylLab\desktop-admin.json`; si no existe, te pide usuario y contraseña) y lanza
    clientes, vinilos, servicios y reservas en los puertos 8100–8103. Con
-   `-DatabaseUrl (Read-Host "URL PostgreSQL")` añade pedidos en el 8104. Al terminar imprime las
+   `-DatabaseUrl (Read-Host "URL PostgreSQL")` conecta el catálogo al mismo inventario que Android
+   y añade pedidos en el 8104. Al terminar imprime las
    variables que necesita la app. Detén las APIs con `.\scripts\stop_desktop_apis.ps1`.
 
    Para arrancarlas a mano, cada proceso necesita **la misma** `VINYLLAB_JWT_SECRET` y el mismo

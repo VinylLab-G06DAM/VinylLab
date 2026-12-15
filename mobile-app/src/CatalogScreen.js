@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AppState, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { fetchCatalog } from "./catalogApi";
 import { color, font, Icon, LoadingStatus, PageHeading, styles as layout } from "./design";
 import { artworkForService, artworkForVinyl } from "./catalogArtwork";
@@ -7,6 +7,7 @@ import { createRental, createRentalKey } from "./rentalApi";
 import form from "./formStyles";
 
 const formatPrice = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
+const STOCK_REFRESH_MS = 10000;
 
 function VinylArtwork({ item, style }) {
   const [failed, setFailed] = useState(false);
@@ -266,13 +267,35 @@ export default function CatalogScreen({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchCatalog(kind, selectedId, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResult({ key, data });
-    }).catch((failure) => {
-      if (!controller.signal.aborted) setResult({ key, error: failure.message });
-    });
-    return () => controller.abort();
-  }, [kind, selectedId, key]);
+    let loading = false;
+
+    async function refresh() {
+      if (loading) return;
+      loading = true;
+      try {
+        const data = await fetchCatalog(kind, selectedId, controller.signal);
+        if (!controller.signal.aborted) setResult({ key, data });
+      } catch (failure) {
+        if (!controller.signal.aborted) setResult({ key, error: failure.message });
+      } finally {
+        loading = false;
+      }
+    }
+
+    refresh();
+    const timer = vinyl ? setInterval(() => {
+      if (AppState.currentState === "active") refresh();
+    }, STOCK_REFRESH_MS) : null;
+    const subscription = vinyl ? AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    }) : null;
+
+    return () => {
+      clearInterval(timer);
+      subscription?.remove();
+      controller.abort();
+    };
+  }, [kind, selectedId, key, vinyl]);
 
   return (
     <>

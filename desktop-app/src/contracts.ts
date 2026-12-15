@@ -76,6 +76,7 @@ export type Vinyl = {
 
 /** `VinylCreate` in docs/openapi/desktop_vinyls.openapi.json; PUT replaces the whole vinyl. */
 export type VinylInput = Omit<Vinyl, 'id'>
+export type VinylUpdateInput = VinylInput & {expected_stock?: number}
 
 export type VinylDeleteResult = {
   message: string
@@ -202,7 +203,7 @@ export interface DesktopApi {
     list: () => Promise<ApiResult<Vinyl[]>>
     get: (vinylId: number) => Promise<ApiResult<Vinyl>>
     create: (input: VinylInput) => Promise<ApiResult<Vinyl>>
-    update: (vinylId: number, input: VinylInput) => Promise<ApiResult<Vinyl>>
+    update: (vinylId: number, input: VinylUpdateInput) => Promise<ApiResult<Vinyl>>
     remove: (vinylId: number) => Promise<ApiResult<VinylDeleteResult>>
   }
   services: {

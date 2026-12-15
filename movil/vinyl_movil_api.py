@@ -6,6 +6,7 @@ app = FastAPI(title="VinylLab Mobile - Vinyls API");
 
 NOT_FOUND = {404: {"description": "Vinyl not found or inactive"}};
 
+
 #TEST
 @app.get("/")
 def introduction() -> dict[str, str]:
@@ -15,7 +16,7 @@ def introduction() -> dict[str, str]:
 @app.get("/vinyls", response_model=list[Vinyl])
 def getAll() -> list[Vinyl]:
     """List active vinyls (also those with stock 0, shown as sold out)."""
-    return [v for v in readVinyls() if v.is_active];
+    return [vinyl for vinyl in readVinyls() if vinyl.is_active];
 
 @app.get("/vinyls/{id}", response_model=Vinyl, responses=NOT_FOUND)
 def getOne(id: int) -> Vinyl:

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, FastAPI;
 
 from desktop.admin_api import router as admin_router;
 from models.admin_auth import require_admin, require_admin_configuration;
-from models.vinyl import Vinyl, VinylCreate, deleteVinyl, getVinyl, insertVinyl, readVinyls, updateVinyl;
+from models.vinyl import Vinyl, VinylCreate, VinylUpdate, deleteVinyl, getVinyl, insertVinyl, readVinyls, updateVinyl;
 
 app = FastAPI(title="VinylLab Desktop - Vinyls API", lifespan=require_admin_configuration);
 router = APIRouter(dependencies=[Depends(require_admin)]);
@@ -31,13 +31,13 @@ def postVinyl(v: VinylCreate) -> Vinyl:
     return insertVinyl(v);
 
 #PUT
-@router.put("/vinyls/{id}", response_model=Vinyl, responses=NOT_FOUND)
-def putVinyl(id: int, v: VinylCreate) -> Vinyl:
+@router.put("/vinyls/{id}", response_model=Vinyl, responses={**NOT_FOUND, 409: {"description": "Stock changed"}})
+def putVinyl(id: int, v: VinylUpdate) -> Vinyl:
     """Replace a vinyl. Send is_active=false to deactivate it without deleting it."""
     return updateVinyl(id, v);
 
 #DELETE
-@router.delete("/vinyls/{id}", responses=NOT_FOUND)
+@router.delete("/vinyls/{id}", responses={**NOT_FOUND, 409: {"description": "Vinyl has orders or rentals"}})
 def delVinyl(id: int) -> dict[str, object]:
     return {"message": "Vinyl deleted", "vinyl": deleteVinyl(id)};
 

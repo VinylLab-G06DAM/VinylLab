@@ -1,4 +1,4 @@
-import type {FulfillmentTarget, PaymentTarget, ReservationFilters, ReservationInput, ServiceInput, VinylInput} from '../src/contracts'
+import type {FulfillmentTarget, PaymentTarget, ReservationFilters, ReservationInput, ServiceInput, VinylInput, VinylUpdateInput} from '../src/contracts'
 import {reservationStatuses} from '../src/contracts'
 
 // Structural checks mirroring VinylCreate/ServiceCreate in docs/openapi plus the SQL column limits;
@@ -55,6 +55,12 @@ export function isVinylInput(value: unknown, currentYear = new Date().getFullYea
     (value.rental_price === null || isNonNegativeNumber(value.rental_price)) &&
     isIntegerInRange(value.rental_days, 1, 30) &&
     typeof value.rental_available === 'boolean'
+}
+
+export function isVinylUpdateInput(value: unknown): value is VinylUpdateInput {
+  if (!isRecord(value)) return false
+  const {expected_stock, ...vinyl} = value
+  return (expected_stock === undefined || isIntegerInRange(expected_stock, 0, Number.MAX_SAFE_INTEGER)) && isVinylInput(vinyl)
 }
 
 export function isServiceInput(value: unknown): value is ServiceInput {

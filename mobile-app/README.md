@@ -73,7 +73,11 @@ python -m venv .venv
 Arranca estas cinco APIs en terminales separadas. Para un emulador Android en
 el mismo ordenador, usa `127.0.0.1`:
 
+Cuando uses pedidos o alquileres, configura la misma URL de PostgreSQL en la API
+del catálogo y en la de pedidos para que ambas lean el stock disponible.
+
 ```powershell
+$env:VINYLLAB_DATABASE_URL = Read-Host "URL PostgreSQL" -MaskInput
 .\.venv\Scripts\python.exe -m uvicorn movil.vinyl_movil_api:app --host 127.0.0.1 --port 8000
 ```
 

@@ -622,6 +622,11 @@ function isVinylInput(value, currentYear = (/* @__PURE__ */ new Date()).getFullY
 	if (!isRecord$1(value) || !hasExactKeys(value, vinylKeys)) return false;
 	return isNonEmptyText(value.name, 200) && isNonEmptyText(value.author, 200) && isNonNegativeNumber(value.price) && isIntegerInRange(value.stock, 0, Number.MAX_SAFE_INTEGER) && typeof value.is_active === "boolean" && isOptionalText(value.genre, 100) && (value.release_year === null || isIntegerInRange(value.release_year, FIRST_LP_YEAR, currentYear)) && (value.cover_url === null || typeof value.cover_url === "string" && /^https?:\/\//.test(value.cover_url)) && isOptionalText(value.description, 2e3) && isOptionalText(value.label, 100) && (value.rental_price === null || isNonNegativeNumber(value.rental_price)) && isIntegerInRange(value.rental_days, 1, 30) && typeof value.rental_available === "boolean";
 }
+function isVinylUpdateInput(value) {
+	if (!isRecord$1(value)) return false;
+	const { expected_stock, ...vinyl } = value;
+	return (expected_stock === void 0 || isIntegerInRange(expected_stock, 0, Number.MAX_SAFE_INTEGER)) && isVinylInput(vinyl);
+}
 function isServiceInput(value) {
 	if (!isRecord$1(value) || !hasExactKeys(value, serviceKeys)) return false;
 	return isNonEmptyText(value.name, 150) && typeof value.description === "string" && isNonNegativeNumber(value.price) && isIntegerInRange(value.duration_minutes, 1, 1440) && typeof value.is_active === "boolean";
@@ -785,7 +790,7 @@ function registerIpcHandlers() {
 		return apiClient ? apiClient.createVinyl(input) : configurationError();
 	});
 	ipcMain.handle("vinyls:update", (_event, vinylId, input) => {
-		if (!isEntityId(vinylId) || !isVinylInput(input)) return invalidRequest("Los datos para actualizar el disco no son válidos.");
+		if (!isEntityId(vinylId) || !isVinylUpdateInput(input)) return invalidRequest("Los datos para actualizar el disco no son válidos.");
 		return apiClient ? apiClient.updateVinyl(vinylId, input) : configurationError();
 	});
 	ipcMain.handle("vinyls:remove", (_event, vinylId) => {

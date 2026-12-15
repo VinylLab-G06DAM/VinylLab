@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
 from desktop.order_desktop_api import app as desktop_app
+from desktop.vinyl_desktop_api import app as desktop_catalog_app
 from models.auth import create_access_token
 from models.order import OrderCreate, cancel_order, create_order, get_order
 from models.payment import (
@@ -25,6 +26,7 @@ from models.payment import (
 from models.user import UserRecord
 from movil.order_movil_api import app as mobile_app
 import movil.order_movil_api as mobile_order_api
+from movil.vinyl_movil_api import app as mobile_catalog_app
 from scripts.migrate_purchases import run_migration
 
 DATABASE_URL = os.environ.get("VINYLLAB_TEST_DATABASE_URL")
@@ -61,6 +63,8 @@ def purchase_database(monkeypatch, purchase_schema):
     monkeypatch.setenv("VINYLLAB_DATABASE_URL", DATABASE_URL)
     with psycopg.connect(DATABASE_URL, autocommit=True) as connection:
         connection.execute("TRUNCATE stripe_events, rentals, order_lines, orders, vinyls, users RESTART IDENTITY CASCADE")
+        if connection.execute("SELECT to_regclass('vinyllab_schema_migrations')").fetchone()[0] is not None:
+            connection.execute("TRUNCATE vinyllab_schema_migrations")
     yield
 
 
@@ -241,6 +245,40 @@ def test_preparation_is_independent_but_delivery_requires_payment(mobile_orders,
     assert mobile_orders.post(f"/orders/{order_id}/cancel").status_code == 409
 
 
+def test_catalogs_share_stock_with_orders(mobile_orders, desktop_orders, admin_headers):
+    with (
+        TestClient(mobile_catalog_app) as catalog,
+        TestClient(desktop_catalog_app, headers=admin_headers) as desktop_catalog,
+    ):
+        assert catalog.get("/vinyls/1").json()["stock"] == 5
+        initial = desktop_catalog.get("/vinyls/1").json()
+        assert initial.pop("id") == 1
+        created = mobile_orders.post("/orders", json=payload(quantity=3))
+        assert created.status_code == 201
+        order_id = created.json()["id"]
+        assert catalog.get("/vinyls/1").json()["stock"] == 2
+
+        assert desktop_orders.put(f"/orders/{order_id}/payment", json={"status": "PAID"}).status_code == 200
+        for status in ("PREPARING", "READY", "DELIVERED"):
+            assert desktop_orders.put(f"/orders/{order_id}/fulfillment", json={"status": status}).status_code == 200
+
+        assert catalog.get("/vinyls/1").json()["stock"] == 2
+        assert {item["id"]: item["stock"] for item in catalog.get("/vinyls").json()} == {1: 2}
+        assert {item["id"]: item["stock"] for item in desktop_catalog.get("/vinyls").json()} == {1: 2, 2: 10}
+
+        insufficient = mobile_orders.post("/orders", json=payload("another-order", quantity=3))
+        assert insufficient.status_code == 409
+        assert insufficient.json()["detail"]["available"] == 2
+
+        stale = desktop_catalog.put("/vinyls/1", json={**initial, "stock": 4, "expected_stock": 5})
+        assert stale.status_code == 409
+        metadata_only = desktop_catalog.put("/vinyls/1", json={**initial, "description": "Jazz", "expected_stock": 5})
+        assert metadata_only.json()["stock"] == 2
+        restocked = desktop_catalog.put("/vinyls/1", json={**initial, "stock": 4, "expected_stock": 2})
+        assert restocked.json()["stock"] == catalog.get("/vinyls/1").json()["stock"] == 4
+        assert desktop_catalog.delete("/vinyls/1").status_code == 409
+
+
 def test_simultaneous_retries_create_one_order_and_one_stock_discount(alice):
     seed_user_and_vinyls(alice, stock=2)
     order_payload = OrderCreate.model_validate(payload(quantity=2))
@@ -318,6 +356,10 @@ def test_current_json_migration_is_repeatable_and_verifiable(tmp_path):
     }))
     with pytest.raises(RuntimeError, match="after orders"):
         run_migration(users, vinyls, apply=True)
+    assert run_migration(users, vinyls, apply=False, catalog_cutover=True)["mode"] == "catalog-cutover"
+    assert run_migration(users.with_suffix('.bak'), vinyls.with_suffix('.bak'), apply=False, catalog_cutover=True)["mode"] == "catalog-already-migrated"
+    with psycopg.connect(DATABASE_URL) as connection:
+        assert connection.execute("SELECT stock FROM vinyls WHERE id = 9").fetchone()[0] == 3
 
 
 def test_online_session_is_idempotent_and_exposes_no_card_data(mobile_orders, monkeypatch):

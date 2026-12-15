@@ -35,6 +35,24 @@
             "avatar": null,
             "is_active": true,
             "password_hash": "168558cce5e6ae8ced0ea60a085eb070$d646441502378a11ece34f2d05eb74441622ae841521d225b5dde22e6345b7c1"
+        },
+        {
+            "id": 5,
+            "name": "tonto5",
+            "email": "tonto5@gmail.com",
+            "phone": null,
+            "avatar": null,
+            "is_active": true,
+            "password_hash": "5c87232882c7f445f65e2f8c98fc04ee$84db674e1e07c7a96096be987bdc0601cbc1eb6a80baac0a128f488ca8fb5126"
+        },
+        {
+            "id": 6,
+            "name": "Juan",
+            "email": "juan@gmail.com",
+            "phone": null,
+            "avatar": null,
+            "is_active": true,
+            "password_hash": "9030b3f443febf006c8ac69b756bcb4f$d6c150377e48fc0d86e4b384be5e8fc2bdc0caca34008759ca680f89281e9938"
         }
     ]
 }

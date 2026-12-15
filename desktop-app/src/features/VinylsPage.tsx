@@ -419,7 +419,7 @@ export function VinylsPage({query, onQueryChange}: VinylsPageProps) {
     if (panel?.type !== 'edit') {
       return {ok: false, error: {kind: 'invalid-request', message: 'No hay un disco seleccionado para editar.'}}
     }
-    const result = await window.desktopApi.vinyls.update(panel.vinyl.id, input)
+    const result = await window.desktopApi.vinyls.update(panel.vinyl.id, {...input, expected_stock: panel.vinyl.stock})
     if (result.ok) {
       upsertVinyl(result.data)
       setDetail({status: 'success', vinyl: result.data})
@@ -443,7 +443,9 @@ export function VinylsPage({query, onQueryChange}: VinylsPageProps) {
     // PUT replaces the whole record, so start from the server copy to avoid overwriting concurrent stock changes.
     const fresh = await window.desktopApi.vinyls.get(vinyl.id)
     const result = fresh.ok
-      ? await window.desktopApi.vinyls.update(vinyl.id, vinylToInput(fresh.data, {is_active: isActive}))
+      ? await window.desktopApi.vinyls.update(vinyl.id, {
+        ...vinylToInput(fresh.data, {is_active: isActive}), expected_stock: fresh.data.stock,
+      })
       : fresh
     if (!result.ok) {
       if (result.error.status === 404) {

@@ -2,8 +2,8 @@
 
 Run the DDL scripts 01_users.sql, 02_vinyls.sql, 05_orders.sql,
 06_stripe_payments.sql and 07_rentals.sql first. The
-default mode is read-only verification; pass --apply to upsert the current JSON
-records and then verify them in the same transaction.
+default mode verifies the original JSON seed. Use --catalog-cutover once to
+move the catalogs in both apps to PostgreSQL without overwriting existing stock.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from models.database import database_connection, verify_purchase_schema
 
 DEFAULT_USERS = ROOT / "ddbb" / "users_ddbb.json"
 DEFAULT_VINYLS = ROOT / "ddbb" / "vinyls_ddbb.json"
+CATALOG_MIGRATION = "shared-vinyl-catalog"
 
 
 def load_records(path: Path, key: str) -> list[dict[str, Any]]:
@@ -34,7 +35,7 @@ def load_records(path: Path, key: str) -> list[dict[str, Any]]:
     return records
 
 
-def migrate_current_data(connection, users: list[dict[str, Any]], vinyls: list[dict[str, Any]]) -> None:
+def migrate_current_data(connection, users: list[dict[str, Any]], vinyls: list[dict[str, Any]], *, preserve_stock: bool = False) -> None:
     for user in users:
         connection.execute(
             "INSERT INTO users (id, name, email, phone, avatar, is_active, password_hash) "
@@ -47,6 +48,7 @@ def migrate_current_data(connection, users: list[dict[str, Any]], vinyls: list[d
                 user.get("is_active", True), user["password_hash"],
             ),
         )
+    stock_source = "vinyls.stock" if preserve_stock else "EXCLUDED.stock"
     for vinyl in vinyls:
         connection.execute(
             "INSERT INTO vinyls (id, name, author, price, is_active, genre, release_year, cover_url, "
@@ -54,7 +56,7 @@ def migrate_current_data(connection, users: list[dict[str, Any]], vinyls: list[d
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, author = EXCLUDED.author, "
             "price = EXCLUDED.price, is_active = EXCLUDED.is_active, genre = EXCLUDED.genre, "
-            "release_year = EXCLUDED.release_year, cover_url = EXCLUDED.cover_url, stock = EXCLUDED.stock, "
+            f"release_year = EXCLUDED.release_year, cover_url = EXCLUDED.cover_url, stock = {stock_source}, "
             "description = EXCLUDED.description, label = EXCLUDED.label, rental_price = EXCLUDED.rental_price, "
             "rental_days = EXCLUDED.rental_days, rental_available = EXCLUDED.rental_available",
             (
@@ -108,11 +110,25 @@ def verify_current_data(connection, users: list[dict[str, Any]], vinyls: list[di
     return {"users": len(users), "vinyls": len(vinyls)}
 
 
-def run_migration(users_path: Path, vinyls_path: Path, *, apply: bool) -> dict[str, object]:
-    users = load_records(users_path, "users")
-    vinyls = load_records(vinyls_path, "vinyls")
+def run_migration(users_path: Path, vinyls_path: Path, *, apply: bool, catalog_cutover: bool = False) -> dict[str, object]:
     verify_purchase_schema()
     with database_connection() as connection:
+        if apply or catalog_cutover:
+            connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (CATALOG_MIGRATION,))
+            connection.execute("CREATE TABLE IF NOT EXISTS vinyllab_schema_migrations (name TEXT PRIMARY KEY)")
+            completed = connection.execute(
+                "SELECT name FROM vinyllab_schema_migrations WHERE name = %s", (CATALOG_MIGRATION,),
+            ).fetchone()
+            if completed is not None:
+                if catalog_cutover:
+                    return {"mode": "catalog-already-migrated"}
+                raise RuntimeError("The legacy migration cannot be applied after the vinyl catalog cutover")
+        users = load_records(users_path, "users")
+        vinyls = load_records(vinyls_path, "vinyls")
+        if catalog_cutover:
+            migrate_current_data(connection, users, vinyls, preserve_stock=True)
+            connection.execute("INSERT INTO vinyllab_schema_migrations (name) VALUES (%s)", (CATALOG_MIGRATION,))
+            return {"mode": "catalog-cutover", "users": len(users), "vinyls": len(vinyls)}
         if apply:
             activity = connection.execute(
                 "SELECT EXISTS (SELECT 1 FROM orders) AS has_orders, "
@@ -127,11 +143,13 @@ def run_migration(users_path: Path, vinyls_path: Path, *, apply: bool) -> dict[s
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Migrate current VinylLab purchase data to PostgreSQL")
-    parser.add_argument("--apply", action="store_true", help="Upsert current JSON users and vinyls before verification")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="Apply the legacy JSON seed before verification")
+    mode.add_argument("--catalog-cutover", action="store_true", help="Migrate the shared catalog while preserving current stock")
     parser.add_argument("--users", type=Path, default=DEFAULT_USERS)
     parser.add_argument("--vinyls", type=Path, default=DEFAULT_VINYLS)
     args = parser.parse_args()
-    result = run_migration(args.users, args.vinyls, apply=args.apply)
+    result = run_migration(args.users, args.vinyls, apply=args.apply, catalog_cutover=args.catalog_cutover)
     print(json.dumps(result, ensure_ascii=False))
 
 
